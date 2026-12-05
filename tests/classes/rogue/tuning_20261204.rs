@@ -51,7 +51,7 @@ fn number(value: &Value, field: &str) -> f64 {
 }
 
 /// The prepared spell whose action matches `pick`.
-fn spell<'a>(prepared: &'a Value, pick: impl Fn(&Value) -> bool) -> &'a Value {
+fn spell(prepared: &Value, pick: impl Fn(&Value) -> bool) -> &Value {
     prepared["player"]["spells"]
         .as_array()
         .unwrap()
