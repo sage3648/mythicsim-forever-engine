@@ -68,7 +68,7 @@ jobs:
         with:
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
       # The mage golden replay runs in the tests-go-golden-shard jobs.
-      - run: cargo test --locked -- --skip mage::prepared_v2::supported_cases_match_pinned_go_goldens
+      - run: cargo test --locked --no-fail-fast -- --skip mage::prepared_v2::supported_cases_match_pinned_go_goldens
 
   # The mage golden replay alone took 416 s of a 4 core run, so it runs in
   # shards. This job builds its test binary once for all of them.
