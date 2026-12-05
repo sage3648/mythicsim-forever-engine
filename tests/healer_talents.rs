@@ -242,7 +242,8 @@ fn oath_of_light_bonuses_the_tanks_share_of_heals() {
         .retain(|line| line["action"]["castSpell"]["spellId"]["spellId"] != 1328548);
     let bare = healing_a_cast(&self::prepared(&bare_request, Rules::Forever), HOLY_LIGHT);
     let gain = swore / bare;
-    assert!((1.08..1.18).contains(&gain), "Holy Light gain {gain}");
+    // 1.23 on the bonuses of push 114623 (between 1.08 and 1.18 on the 400 before).
+    assert!((1.15..1.30).contains(&gain), "Holy Light gain {gain}");
 }
 
 const MANA_TIDE_TOTEM: i64 = 1325256;

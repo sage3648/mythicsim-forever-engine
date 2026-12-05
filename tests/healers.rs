@@ -854,7 +854,8 @@ fn holy_paladin_oath_of_light_adds_its_bonus_to_the_three_heals() {
         .iter()
         .find(|effect| effect["kind"] == "paladin_heals")
         .unwrap();
-    for (spell, coefficient, bonus) in [(10329, 0.714, 400.0), (19943, 0.429, 115.0)] {
+    // The Oath's bonuses since hotfix push 114623 (400 and 115 before).
+    for (spell, coefficient, bonus) in [(10329, 0.714, 600.0), (19943, 0.429, 175.0)] {
         let rank = heals["ranks"]
             .as_array()
             .unwrap()
