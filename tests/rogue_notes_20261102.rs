@@ -515,12 +515,13 @@ fn a_rotation_line_naming_a_missing_shank_never_casts() {
 }
 
 /// Hemorrhage with a Dagger deals the client's 145% in place of its plain 100%, never on top of
-/// it, under either rules: the notes' dagger fix needs nothing of the engine.
+/// it, under either rules: the notes' dagger fix needs nothing of the engine. Live hotfix push
+/// 114623 (5 December 2026) makes them 210% and 145% under Forever's rules.
 #[test]
 fn a_daggers_hemorrhage_share_replaces_the_plain_share() {
     let request = request("production-subtlety-rogue");
-    for rules in [Rules::Forever, Rules::GoReference] {
+    for (rules, share) in [(Rules::Forever, 2.1), (Rules::GoReference, 1.45)] {
         let prepared = prepared(&request, rules);
-        assert_eq!(spell(&prepared, "hemorrhage")["damage_multiplier"], 1.45);
+        assert_eq!(spell(&prepared, "hemorrhage")["damage_multiplier"], share);
     }
 }
