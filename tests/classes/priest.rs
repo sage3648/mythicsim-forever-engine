@@ -438,15 +438,16 @@ fn production_mind_flay(rules: forever_engine::Rules) -> (Value, Value) {
 }
 
 /// Improved Mind Flay compounds, as its Forever tooltip reads: "Each instance of damage of Mind
-/// Flay deals 20% more damage than its previous instance of damage", so at two points a channel's
-/// ticks deal 1, 1.2 and 1.44 times its tick. Rust only: the reference adds the step per tick (1,
-/// 1.2 and 1.4). The rolls are the same under both rules, so the strongest tick, a third tick,
-/// is 1.44 / 1.4 of the reference's and the first ticks are unchanged.
+/// Flay deals 35% more damage than its previous instance of damage" at two points since hotfix
+/// push 114623 (20% before), so a channel's ticks deal 1, 1.35 and 1.8225 times its tick. Rust
+/// only: the reference adds its 20% step per tick (1, 1.2 and 1.4). The rolls are the same under
+/// both rules, so the strongest tick, a third tick, is 1.8225 / 1.4 of the reference's and the
+/// first ticks are unchanged.
 #[test]
 fn improved_mind_flay_compounds_tick_over_tick() {
     let (forever, forever_flay) = production_mind_flay(forever_engine::Rules::Forever);
     let (go, go_flay) = production_mind_flay(forever_engine::Rules::GoReference);
-    assert_eq!(forever["ramp_per_tick"], 0.2);
+    assert_eq!(forever["ramp_per_tick"], 0.35);
     assert_eq!(forever["compounding"], true);
     assert_eq!(go["ramp_per_tick"], 0.2);
     assert!(go.get("compounding").is_none(), "{go}");
@@ -456,7 +457,7 @@ fn improved_mind_flay_compounds_tick_over_tick() {
     let range = |flay: &Value, range: &str, end: &str| flay[range][end].as_f64().unwrap();
     for name in ["tickRange", "critTickRange"] {
         let ratio = range(&forever_flay, name, "max") / range(&go_flay, name, "max");
-        assert!((ratio - 1.44 / 1.4).abs() < 1e-12, "{name}: {ratio}");
+        assert!((ratio - 1.35 * 1.35 / 1.4).abs() < 1e-12, "{name}: {ratio}");
         assert_eq!(
             range(&forever_flay, name, "min"),
             range(&go_flay, name, "min")

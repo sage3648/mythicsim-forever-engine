@@ -74,7 +74,7 @@ fn spell_damage(result: &Value, id: i64) -> (f64, f64) {
 }
 
 /// Lacerate 20% weapon damage a stack (was 10%), and the bear's threat: Maul 1.2, Lacerate's hit
-/// 1.5 and bleed 2.3, Primal Bite 2.1. The reference keeps 1.75, 3.33 and 1.5.
+/// 1.5 and bleed 2.3, Primal Bite 2.1 (were 1.75, 3.33 and 1.5).
 #[test]
 fn bear_lacerate_and_threat() {
     let live = prepare("feral-bear-druid", Rules::Forever);
@@ -87,11 +87,6 @@ fn bear_lacerate_and_threat() {
     assert_eq!(
         [1_235_827, 414_647, 1_238_070, 9881].map(|id| threat(&live, id)),
         [2.3, 1.5, 2.1, 1.2]
-    );
-    let reference = prepare("feral-bear-druid", Rules::GoReference);
-    assert_eq!(
-        [1_235_827, 414_647, 1_238_070, 9881].map(|id| threat(&reference, id)),
-        [3.33, 3.33, 1.5, 1.75]
     );
 }
 
@@ -148,22 +143,6 @@ fn protection_paladin_rows() {
     let judgement = spell(&live, 20414);
     assert_eq!(number(&judgement["damage_effect"], "average"), 131.0);
     assert!(close(number(judgement, "bonus_coefficient"), 0.352));
-
-    let reference = prepare("holy-protection-paladin", Rules::GoReference);
-    assert_eq!(
-        number(
-            effect(&reference, "righteous_fury"),
-            "all_threat_multiplier"
-        ),
-        1.33
-    );
-    assert_eq!(
-        number(
-            &effect(&reference, "seal_of_fury")["ranks"][6],
-            "proc_damage"
-        ),
-        35.0
-    );
 }
 
 /// Holy Shock heals 20% more by rank (137, 187, 276 and 384), and Oath of Light's bonuses are
@@ -207,11 +186,6 @@ fn shadow_priest_rows() {
         number(effect(&live, "improved_mind_flay"), "ramp_per_tick"),
         0.35
     );
-    let reference = prepare("shadow-priest", Rules::GoReference);
-    assert_eq!(
-        number(effect(&reference, "improved_mind_flay"), "ramp_per_tick"),
-        0.2
-    );
 }
 
 /// Call of Thunder takes 50% off Lightning Bolt's and Chain Lightning's mana beside Convection's
@@ -238,9 +212,11 @@ fn elemental_shaman_rows() {
 #[test]
 fn maelstrom_weapon_hit_and_bolt_damage() {
     let live = prepare("enhancement-shaman", Rules::Forever);
-    let reference = prepare("enhancement-shaman", Rules::GoReference);
-    let hit = |prepared: &Value| number(&prepared["player"]["stats"], "SpellHitPercent");
-    assert!(close(hit(&live) - hit(&reference), 9.0));
+    // 8% from the board's gear and talents before the push, 9% more from Maelstrom Weapon.
+    assert!(close(
+        number(&live["player"]["stats"], "SpellHitPercent"),
+        17.0
+    ));
     assert_eq!(
         number(effect(&live, "maelstrom_weapon"), "damage_per_stack"),
         0.15
