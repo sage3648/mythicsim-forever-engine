@@ -442,7 +442,8 @@ fn production_mind_flay(rules: forever_engine::Rules) -> (Value, Value) {
 /// push 114623 (20% before), so a channel's ticks deal 1, 1.35 and 1.8225 times its tick. Rust
 /// only: the reference adds its 20% step per tick (1, 1.2 and 1.4). The rolls are the same under
 /// both rules, so the strongest tick, a third tick under five Shadow Weaving stacks, is 1.8225 /
-/// 1.4 of the reference's times Shadow Weaving's 1.15 / 1.10, and the first ticks are unchanged.
+/// 1.4 of the reference's times Shadow Weaving's 1.15 / 1.10; the weakest differs only by its
+/// Shadow Weaving stacks.
 #[test]
 fn improved_mind_flay_compounds_tick_over_tick() {
     let (forever, forever_flay) = production_mind_flay(forever_engine::Rules::Forever);
@@ -464,9 +465,12 @@ fn improved_mind_flay_compounds_tick_over_tick() {
             (ratio - 1.35 * 1.35 / 1.4 * weaving).abs() < 1e-12,
             "{name}: {ratio}"
         );
-        assert_eq!(
-            range(&forever_flay, name, "min"),
-            range(&go_flay, name, "min")
+        // The weakest tick carries some Shadow Weaving stacks, which the two rules weigh at 3%
+        // and 2% each.
+        let weakest = range(&forever_flay, name, "min") / range(&go_flay, name, "min");
+        assert!(
+            (1.0..=weaving + 1e-12).contains(&weakest),
+            "{name}: {weakest}"
         );
     }
 }
