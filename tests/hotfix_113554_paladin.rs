@@ -341,8 +341,8 @@ fn protection_reads_the_reworked_talents() {
     );
 }
 
-/// Holy Power 5/5 is A_MOD_CRITICAL_HEALING_AMOUNT: a heal crit's bonus 50% larger, 150% to 225%,
-/// and no crit chance; Boundless Light 2/2 is 30% Holy Shock heal crit on an ally without the
+/// Holy Power 5/5 is A_MOD_CRITICAL_HEALING_AMOUNT: a heal crit's bonus over a normal heal 50%
+/// larger, 150% to 175%, and no crit chance; Boundless Light 2/2 is 30% Holy Shock heal crit on an ally without the
 /// paladin's Oath of Light (`healers.rs` casts the Oath). The reference's Holy Power is crit chance.
 #[test]
 fn holy_power_is_crit_healing_and_boundless_light_holy_shock_crit() {
@@ -350,10 +350,12 @@ fn holy_power_is_crit_healing_and_boundless_light_holy_shock_crit() {
     let talents = "0502521022102125";
     let forever = prepared(HOLY, talents, Rules::Forever);
     let heal = spell(&forever, HOLY_LIGHT);
-    assert_eq!(heal["crit_multiplier_pct"], 1.5);
+    assert_eq!(heal["crit_multiplier_pct"], 1.0);
+    assert_eq!(heal["crit_multiplier_additive"], 0.5);
     assert_eq!(heal["bonus_crit_percent"], 0.0);
     let shock = spell(&forever, HOLY_SHOCK_HEAL);
-    assert_eq!(shock["crit_multiplier_pct"], 1.5);
+    assert_eq!(shock["crit_multiplier_pct"], 1.0);
+    assert_eq!(shock["crit_multiplier_additive"], 0.5);
     assert_eq!(shock["bonus_crit_percent"], 30.0);
 
     let reference = prepared(HOLY, "25320213225131051-50323", Rules::GoReference);

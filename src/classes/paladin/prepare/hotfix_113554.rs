@@ -158,7 +158,7 @@ pub(crate) const DIVINE_PRECISION: [f64; 2] = [4.0, 8.0];
 /// paladin's Oath of Light.
 pub(crate) const BOUNDLESS_LIGHT: [f64; 2] = [15.0, 30.0];
 /// Holy Power (5923, effect 683158): A_MOD_CRITICAL_HEALING_AMOUNT on the Holy school, curve
-/// 10/20/30/40/50% (was crit chance 1-5% and 3-15%).
+/// 10/20/30/40/50% of the heal crit's bonus (was crit chance 1-5% and 3-15%).
 pub(crate) const HOLY_POWER: [f64; 5] = [10.0, 20.0, 30.0, 40.0, 50.0];
 
 /// Redoubt (20127): curve 6/12/18/24/30% block (was 4/8/12/16/20).
