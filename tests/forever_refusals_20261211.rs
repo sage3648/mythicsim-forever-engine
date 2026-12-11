@@ -15,7 +15,8 @@
 //!   line is left out.
 //! - Featherstorm Longbow (278219), two Survival Hunter sims: a bow of 74 to 139 damage at 2.90.
 //!   Its Storm Shot chance on hit states no chance, and its spell (1306765) has no
-//!   SpellAuraOptions row, so no row states a rate: the bow is worn without it.
+//!   SpellAuraOptions row, so no row states a rate. Since 12 December 2026 it procs at the rate
+//!   public logs measured, 2.3 a minute (`shared_items::MEASURED_CHANCE_ON_HIT_PPM`).
 
 use forever_engine::{
     check_prepared, contracts::prepared_v2::PreparedV2, prepare_json_with, simulate_prepared, Rules,
@@ -149,15 +150,76 @@ fn vaelorians_clutches_add_attack_power_against_demons_alone() {
     assert!(mob_type_bonus(&undead, "Vaelorian's Clutches").is_none());
 }
 
-/// The bow is a plain bow: no Storm Shot is prepared and none is cast.
+/// Storm Shot's landed hits and their damage in a player's results.
+fn storm_shots(player: &Value) -> (f64, f64) {
+    let storm_shot: i64 = STORM_SHOT.parse().unwrap();
+    player["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|action| action["id"]["spellId"] == storm_shot)
+        .flat_map(|action| action["targets"].as_array().unwrap().clone())
+        .fold((0.0, 0.0), |(hits, damage), target| {
+            let count = |metric: &str| target[metric].as_f64().unwrap_or(0.0);
+            (
+                hits + count("hits") + count("crits"),
+                damage + count("damage"),
+            )
+        })
+}
+
+/// The live Marksmanship turret board request of 4 December 2026 with the bow in place of its
+/// Eaglehorn Long Bow (13023): the refused Survival Hunter fights in melee and never shoots.
+fn turret_with_featherstorm() -> Value {
+    let mut request = request("fixtures/hunter-tuning-20261204/hunter-turret.request.json");
+    let ranged = request["raid"]["parties"][0]["players"][0]["equipment"]["items"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|item| item["id"] == 13023)
+        .expect("the turret request wears Eaglehorn Long Bow");
+    *ranged = json!({ "id": FEATHERSTORM_LONGBOW });
+    request
+}
+
+/// The bow casts Storm Shot on its own shots, and nothing else does.
 #[test]
-fn featherstorm_longbow_is_worn_without_storm_shot() {
+fn featherstorm_longbow_casts_storm_shot() {
     let with = prepared(&request(HUNTER));
-    assert!(!with.to_string().contains(STORM_SHOT));
-    let player = simulate(&with);
-    assert!(!player.to_string().contains(STORM_SHOT));
+    assert!(with.to_string().contains(STORM_SHOT));
     let bare = prepared(&without(HUNTER, FEATHERSTORM_LONGBOW));
+    assert!(!bare.to_string().contains(STORM_SHOT));
     assert!(stat(&with, "RangedAttackPower") >= stat(&bare, "RangedAttackPower"));
+
+    let (hits, damage) = storm_shots(&simulate(&prepared(&turret_with_featherstorm())));
+    assert!(hits > 0.0 && damage > 0.0, "{hits} hits, {damage} damage");
+    let turret = request("fixtures/hunter-tuning-20261204/hunter-turret.request.json");
+    assert_eq!(storm_shots(&simulate(&prepared(&turret))), (0.0, 0.0));
+}
+
+/// Storm Shot rolls 2.3 procs a minute of the bow's own 2.9 second speed.
+#[test]
+fn featherstorm_longbow_rolls_its_measured_rate() {
+    let with = prepared(&request(HUNTER));
+    let proc = with["effects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|effect| {
+            effect["trigger_aura"]
+                .as_str()
+                .is_some_and(|aura| aura.contains("Featherstorm Longbow"))
+        })
+        .expect("the bow's chance on hit");
+    let chances = proc["chances"].as_array().unwrap();
+    assert!(!chances.is_empty());
+    for chance in chances {
+        let chance = chance["chance"].as_f64().unwrap();
+        assert!(
+            (chance - 2.3 * 2.9 / 60.0).abs() < 1e-9,
+            "{chance} is not 2.3 a minute of 2.9 s"
+        );
+    }
 }
 
 #[test]

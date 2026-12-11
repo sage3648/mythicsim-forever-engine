@@ -119,6 +119,16 @@ pub(crate) const CHANCE_ON_HIT_PPM: f64 = 1.08;
 /// - Dwarven Hand Cannon (2099), Flaming Cannonball 29639: 8,015 procs in 43,585 landed shots on 55
 ///   hunters in 51 reports, 3.8 (3.73 to 3.88), 18.4% of landed shots; wearers 3.4 to 4.75 (10th
 ///   to 90th percentile). Its client row states no rate.
+///
+/// From the 727 public Hyjal Summit reports listed on forever.warcraftlogs.com (zone 3002) on 12
+/// December 2026 (client 1.60.1.71346), every landed Auto Shot, Arcane Shot, Aimed Shot,
+/// Multi-Shot (each target) and Sniper Shot of the hunters who wore it, in the fights whose
+/// combatant info shows the bow, priced on its 2.9 s speed. Storm Shot never missed or was resisted
+/// in 838 landings, and crit 16 times:
+///
+/// - Featherstorm Longbow (278219), Storm Shot 1306765: 716 procs in 6,400 landed shots on 4
+///   hunters in 68 fights of 4 reports, 2.3 (2.16 to 2.48), 11.2% of landed shots; wearers 1.86
+///   to 2.65. Its client row states no rate.
 const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (9453, 1.8),
     (6220, 1.55),
@@ -131,6 +141,7 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (18324, 1.95),
     (260205, 2.75),
     (2099, 3.8),
+    (278219, 2.3),
 ];
 
 /// The procs a minute of an item's rateless chance on hit under Forever's rules: the measured

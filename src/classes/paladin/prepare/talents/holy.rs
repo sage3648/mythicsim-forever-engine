@@ -322,8 +322,13 @@ impl Paladin {
         }
         if sim.rules == Rules::Forever {
             // Push 113554 turns it into A_MOD_CRITICAL_HEALING_AMOUNT on the Holy school: the
-            // heal crit's bonus grows by 10% a rank, so 5/5 makes a 150% heal crit 225%. Every
-            // paladin heal is Holy. Upstream #772 puts it on the heals as a crit multiplier.
+            // heal crit's bonus over a normal heal grows by 10% a rank, so 5/5 makes a 150% heal
+            // crit 1 + 0.5 x 1.5 = 175%, not 225%. Wowhead's tooltip reads "Increases the
+            // critical strike healing bonus of your Holy spells", and public logs agree: in the
+            // 100 newest Hyjal Summit reports listed on 12 December 2026, 60 paladins' Flash of
+            // Light crits (6,255 of them) land at a median 1.75 times their normal Flash of
+            // Light, 1.72 to 1.78 from the 10th to the 90th percentile, and none above 2. Every
+            // paladin heal is Holy.
             //
             // The client row keeps Holy Power's class mask (wowf SpellEffect 683158, 6 November
             // 2026): family 10, word 0 = 33612840. It names Holy Light, Flash of Light, Light's
@@ -338,7 +343,7 @@ impl Paladin {
                     class_mask: masks::HEALING_SPELLS
                         | masks::LIGHTS_VIGIL_HEAL
                         | masks::LAY_ON_HANDS,
-                    kind: SpellModType::CritMultiplierPct,
+                    kind: SpellModType::CritMultiplierFlat,
                     float_value: hotfix::at(&hotfix::HOLY_POWER, points) / 100.0,
                     ..SpellModConfig::default()
                 },

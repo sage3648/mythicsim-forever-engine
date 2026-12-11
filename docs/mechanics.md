@@ -1040,7 +1040,8 @@ the Go goldens and exporter uses. The departures:
   Swift Judgement is a second Judgement on its own 60 sec cooldown. Shieldsworn takes 4 sec off
   Holy Strike, whose landed hits fire the active Holy Shield without a charge and Shield
   Specialization's mana without its cooldown. Conviction is 2/4/6% crit with every spell and
-  attack; Holy Power is 10-50% more crit healing; Two-Handed Weapon Specialization also cuts all
+  attack; Holy Power adds 10-50% to a heal crit's bonus over a normal heal, so 5/5 makes a heal
+  crit 175% (Flash of Light crits in Hyjal Summit logs land at 1.73 to 1.79); Two-Handed Weapon Specialization also cuts all
   threat 7/14/20% with a two-hander; Champion of the Light is 5 ranks of 12% of Intellect and 0.2
   sec off Hammer of Wrath; Righteous Fury adds 33% to all threat; Vindication gives the paladin no
   attack power; Sacred Duty's Stamina becomes 5/10 sec off Forbearance; Holy Shield's ranks deal
@@ -2592,8 +2593,13 @@ the Go goldens and exporter uses. The departures:
   - Stillwater Striders' 1% crit "doubled while in or on Water" and Moonwoven Leggings' 22
     healing and 7 damage "doubled at Night" are worn at their base amounts: a fight here states
     no water and no time of day.
-  - Not modelled: the chances on hit of Featherstorm Longbow (Storm Shot 1306765), Wyr'raendor
-    (Rotcleaver 1306622), Abysswalker Greathammer (Light in the Dark 1307940) and Hexcalibur
+  - Featherstorm Longbow's Storm Shot (1306765, an 85 to 125 Nature hit on the magic table,
+    restated in `src/data/forever_client_spells.rs` from client 1.60.1.71346) procs since 12
+    December 2026 at 2.3 a minute of the bow's 2.9 sec speed, the rate counted on public Hyjal
+    Summit logs (716 procs in 6,400 landed shots of 4 wearers; `MEASURED_CHANCE_ON_HIT_PPM`).
+    Those logs show no Storm Shot miss or resist in 838 landings and 16 crits; the engine rolls
+    it on the magic table, as every other Nature proc row without a defense type.
+  - Not modelled: the chances on hit of Wyr'raendor (Rotcleaver 1306622), Abysswalker Greathammer (Light in the Dark 1307940) and Hexcalibur
     (1308843), whose tooltips state no chance and whose spells have no SpellAuraOptions row, and
     Matron's Call's Onyxia Whelpling, whose damage no row states. The items are worn without them.
     Lines that change nothing in a fight are left out as well: a lock, a decoy, a knockback ward,

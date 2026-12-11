@@ -22,6 +22,9 @@
 //! - Lightcrest Hammer (276419) is one more chance on hit weapon with no stated rate: Smite, a
 //!   Holy hit of 105 on the magic table, doubled when every target is Undead
 //!   (`CREATURE_TYPE_DAMAGE_ITEMS`).
+//! - Featherstorm Longbow (278219) is a chance on hit bow with no stated rate: Storm Shot, a
+//!   Nature hit of 85 to 125 on the magic table, at the rate public logs measured for it
+//!   (`shared_items::MEASURED_CHANCE_ON_HIT_PPM`).
 //! - Sul'thraze the Lasher (9372) is a reference item whose chance on hit the reference's list
 //!   leaves out ("deals damage and debuffs the target", docs/forever-chance-on-hit.md), so it sat
 //!   in a fight with no effect. It is registered here at the same assumed rate: Rage of Sul'thraze,
@@ -201,6 +204,20 @@ pub(crate) const CHANCE_ON_HIT_ITEMS: &[Registration] = &[
         &[ItemVariant {
             item_id: 276419,
             item_name: "Lightcrest Hammer",
+        }],
+    ),
+    Registration::Proc(
+        ProcKind::Damage,
+        SpellDataProc {
+            buff_spell_id: 1306765,
+            is_weapon_proc: true,
+            trigger_spell_id: 1306765,
+            rateless: true,
+            ..SpellDataProc::EMPTY
+        },
+        &[ItemVariant {
+            item_id: 278219,
+            item_name: "Featherstorm Longbow",
         }],
     ),
     Registration::Proc(

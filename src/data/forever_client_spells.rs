@@ -49,6 +49,11 @@
 //! Electroshock it casts (1315996): every field of theirs is the client's, read from wago.tools
 //! `product=wowf` with `build=1.60.1.70938` on 16 November 2026.
 //!
+//! Nor is Featherstorm Longbow's Storm Shot (1306765): every field of it is the client's, read
+//! from wago.tools `product=wowf` with `build=1.60.1.71346` on 12 December 2026 (SpellMisc,
+//! SpellEffect and SpellLevels; it has no SpellCategories, SpellAuraOptions or SpellCooldowns
+//! row).
+//!
 //! A field the client hides and no tooltip states is left at zero: no range check, no missile
 //! travel, no spell power or attack power share. The one exception is `PERIODIC_CAN_CRIT`, which
 //! every Forever-added physical and Fire periodic damage row in the pinned store carries (19 of
@@ -134,6 +139,7 @@ pub(crate) fn rows() -> Vec<Spell> {
         blood_sacrifice_trigger(),
         blood_sacrifice(),
         smite(),
+        storm_shot(),
         bolderok_boulder(),
         grass_killer(),
         weed_whacker_grass_killer(),
@@ -143,6 +149,49 @@ pub(crate) fn rows() -> Vec<Spell> {
         zealot_plate_energize(),
         shield_spike(),
     ]
+}
+
+/// Featherstorm Longbow's chance on hit (trigger type 2, no rate and no cooldown stated): "Strike
+/// your ranged target with a Storm Shot for 85 to 125 Nature damage." The row is its own trigger.
+/// It has no SpellCategories row, so no defense type: the hit goes on the magic table, as a
+/// Nature proc row's does.
+fn storm_shot() -> Spell {
+    let mut attr = [0; 17];
+    // SpellMisc 853453: Attributes_0 262144, Attributes_3 65536, Attributes_4 8388608 and
+    // Attributes_15 8192.
+    attr[0] = 262_144;
+    attr[3] = 65_536;
+    attr[4] = 8_388_608;
+    attr[15] = ATTR_15_BIT_13;
+    Spell {
+        id: 1_306_765,
+        name: "Storm Shot".to_string(),
+        // SpellMisc 853453: SchoolMask 8, Nature.
+        school: 8,
+        attr,
+        // SpellLevels 153003: SpellLevel 1.
+        spell_level: 1,
+        // SpellMisc 853453: RangeIndex 13, SpellRange's 50000 yards ("Anywhere").
+        max_range: 50_000.0,
+        // SpellMisc 853453: Speed 35, a missile.
+        speed: 35.0,
+        // SpellEffect 1334310: School Damage (2) of 105 to the target (6), variance 0.39 (84.5
+        // to 125.5, the tooltip's 85 to 125), with no spell power or attack power coefficient.
+        effects: vec![Effect {
+            id: 1_334_310,
+            spell_id: 1_306_765,
+            index: 0,
+            effect_type: 2,
+            base_points: 105.0,
+            spell_level: 1,
+            variance: 0.390_243_887_9,
+            pvp_mult: 1.0,
+            chain_amp: 1.0,
+            target: [6, 0],
+            ..Effect::default()
+        }],
+        ..Spell::default()
+    }
 }
 
 /// Jom-jom's Gabbar's chance on hit (ItemEffect 234122, trigger type 2, no rate and no cooldown
