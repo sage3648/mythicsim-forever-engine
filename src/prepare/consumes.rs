@@ -320,14 +320,14 @@ const CONSUMABLE_TYPE_GUARDIAN_ELIXIR: &str = "ConsumableTypeGuardianElixir";
 /// Arcane Brilliance, a Scroll of Intellect or another elixir's Intellect; only the strongest
 /// applies. The elixir's other stats still count, so Elixir of Cunning keeps its Agility.
 ///
-/// Seen in Forever combat logs (forever.warcraftlogs.com, Hyjal Summit, December 2026): a
-/// player's maximum mana just before a death, which strips every buff at once, compared
-/// between deaths of the same player in the same gear.
-/// - Elixir of the Owl without Arcane Brilliance: +465 (25 Intellect with Kings and talents).
-///   With Brilliance on both sides: +0 in 29 of 42 pairs. Owl and Brilliance together against
-///   neither: +540 to +587, the same as Brilliance alone (+510 to +570).
-/// - Elixir of Cunning with Brilliance on both sides: +0.
-/// - The classic Elixir of the Sages (18 Intellect): +0 with Brilliance, +330 without.
+/// Seen in Forever combat logs (forever.warcraftlogs.com, 456 Hyjal Summit reports, December
+/// 2026): a player's maximum mana just before a death, which strips every buff at once,
+/// compared between deaths of the same player in the same gear that differ by one buff.
+/// - Elixir of the Owl: +465 without Arcane Brilliance, +0 with it on both sides. Owl and
+///   Brilliance together against neither: +540 to +587, the same as Brilliance alone.
+/// - Elixir of Cunning: +375 without Brilliance, +0 with it.
+/// - Elixir of Greater Intellect: +405 without Brilliance, +0 with it.
+/// - The classic Elixir of the Sages (18 Intellect): +330 without Brilliance, +0 with it.
 /// - Cerebral Cortex Compound is not an elixir and does stack: +450 with Brilliance.
 ///
 /// Returns the Intellect to bid with, or `None` when the elixir's Intellect is added as it is.

@@ -829,8 +829,9 @@ fn hammer_of_the_righteous_cleaves() {
     // the Righteous among them (hotfixes of 13 November 2026). 949 since the totem's proc is a
     // weapon strike (Forever's rules of 15 November 2026). 948 since a spell has no least chance
     // to miss under Forever's rules (4 December 2026): an explosive's hit cap no longer leaves 1%.
-    // 958 since seal damage rolls no weapon proc under Forever's rules (5 December 2026).
-    assert_eq!(casts, 958.0);
+    // 958 since seal damage rolls no weapon proc under Forever's rules (5 December 2026). 959
+    // since an elixir's Intellect does not stack with Arcane Brilliance (12 December 2026).
+    assert_eq!(casts, 959.0);
     assert!(damage > 0.0);
 }
 
@@ -858,16 +859,19 @@ fn seal_of_justice_judges_justice() {
     // the totem's proc is a weapon strike (15 November 2026). 3269 since a spell has no least
     // chance to miss under Forever's rules (4 December 2026), so the fixture's sapper charges,
     // at the hit cap, never miss. 3273 since every class regenerates a quarter of its Spirit a
-    // second up to 50 Spirit and 6.25 and an eighth above (Forever rules, 5 December 2026).
-    assert_eq!(action(&player, 20164, 0).0, 3273.0);
+    // second up to 50 Spirit and 6.25 and an eighth above (Forever rules, 5 December 2026). 3159
+    // since the fixture's Elixir of Cunning adds no Intellect beside Arcane Brilliance (Forever
+    // rules, 12 December 2026): less mana, fewer seals.
+    assert_eq!(action(&player, 20164, 0).0, 3159.0);
     // 756 since the 9 November live rows of Bloodmail Gauntlets, Bloodmail Boots and Songstone of
     // Ironforge (754 before). 759 since Windfury Totem's Forever rules. 751 since Judgement of
     // Wisdom pays only on landed hits. 748 since the 11 November live rows of Truestrike
     // Shoulders and Battleborn Armbraces. 749 since judgements are ranged attacks (hotfixes of
     // 11 November 2026). 754 since every ability's main hand strike rolls Windfury Totem
     // (hotfixes of 13 November 2026). 748 since the totem's proc is a weapon strike (15
-    // November 2026). 752 since a spell has no least chance to miss (4 December 2026).
-    assert_eq!(action(&player, 20184, 0).0, 752.0);
+    // November 2026). 752 since a spell has no least chance to miss (4 December 2026). 739 since
+    // the Elixir of Cunning adds no Intellect beside Arcane Brilliance (12 December 2026).
+    assert_eq!(action(&player, 20184, 0).0, 739.0);
 }
 
 /// Shield Bash, Mocking Blow, Disarm, Intercept, Revenge off the target's threat and Freezing
@@ -901,8 +905,9 @@ fn warrior_strikes_and_freezing_trap_run() {
         // November 2026). 214 since the Aimed Shot precast leaves its travel time before the
         // pull and lands on it (25 November 2026). 212 since Forever's Spirit regeneration for
         // every class (5 December 2026). 207 since a melee swing restarts the Auto Shot timer,
-        // as the live game does (7 December 2026).
-        ("hunter-freezing-trap", 1499, 207.0),
+        // as the live game does (7 December 2026). 208 since an elixir's Intellect does not
+        // stack with Arcane Brilliance (12 December 2026).
+        ("hunter-freezing-trap", 1499, 208.0),
     ] {
         let (_, player) = run(name);
         assert_eq!(action(&player, spell_id, 0).0, casts, "{name}");
@@ -944,8 +949,9 @@ fn a_druids_own_thorns_strikes_back() {
     // counted once (1.3%, not 1.3% and 1% spell hit). 1651 since Blessed Band of Light gives no
     // hit (hotfixes of 13 November 2026), which moved the rolls after a missed spell. 1655 since
     // the 25 November Balance changes (Starlight Wrath's faster Starfire, Eclipse's Wrath crit).
-    // 1742 since Forever's Spirit regeneration for every class (5 December 2026).
-    assert_eq!(action(&player, 9910, 0).0, 1742.0);
+    // 1742 since Forever's Spirit regeneration for every class (5 December 2026). 1672 since
+    // the fixture's elixir adds no Intellect beside Arcane Brilliance (12 December 2026).
+    assert_eq!(action(&player, 9910, 0).0, 1672.0);
     assert_eq!(action(&player, 9910, 2).1, 0.0);
 }
 
