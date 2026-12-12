@@ -405,6 +405,22 @@ the Go goldens and exporter uses. The departures:
   and healing assignment remain separate sources of error. The opening sample
   is small. Across both sets only 12 Druids cast rank 2 Wild Growth five times
   over the fight and landed a tick in the first two minutes.
+- Onyxia also uses 61% overhealing for [Rejuvenation rank 3](https://forever.warcraftlogs.com/reports/zjW6rKMLXhvkfRm3?fight=1&type=healing&source=6&ability=1430&view=events)
+  and 52% for [Regrowth rank 4](https://forever.warcraftlogs.com/reports/hrPqjcFGWMmVg3BJ?fight=2&type=healing&source=28&ability=8940&view=events).
+  Both shares stay fixed across rosters. We screened 984 Druid observations on
+  436 kills retrospectively, including the two sets above. Only 23 Druids on
+  23 kills cast one of these ranks at least five times with positive gross
+  healing. Holding that gross healing fixed, the Onyxia share came closer to
+  logged effective HPS than the generic share in all 23 cases.
+
+  | Spell ID | Druids | Casts | Healing events | Generic mean absolute error | Onyxia mean absolute error |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | Rejuvenation 1430 | 11 | 578 | 2,659 | 6.17 HPS | 1.17 HPS |
+  | Regrowth 8940 | 12 | 224 | 1,993 | 14.27 HPS | 2.15 HPS |
+
+  These are errors for each rank alone, including the initial Regrowth heal
+  and its ticks. The sample is small and the usual Onyxia rotation casts
+  neither rank.
 - Heal over time crits, from Forever's level 30 beta logs on foreverlogs.gg (1 to 24 October
   2026) and the client rows: Renew, Rejuvenation, Regrowth and Healing Stream Totem ticks crit
   for 1.5 times the tick, between normal ticks on the same player (a Holy Priest's Renew ticks
