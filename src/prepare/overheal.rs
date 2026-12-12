@@ -214,33 +214,36 @@ pub(crate) fn export(
         } else {
             class_spell.unwrap_or(&row.name)
         };
-        // Full-kill medians across Onyxia raids, restricted to the observed ranks.
+        // Only these five Druid heals were calibrated against the raid size and healer count.
+        // The lower ranks use the same shares across rosters.
+        let rank_demand = match id {
+            9841 | 9858 | 18562 | 1_328_622 | 1_238_215 => demand,
+            _ => None,
+        };
+        let onyxia_growth = matches!((boss, id), (10184, 408_120 | 1_238_214 | 1_238_215));
         let encounter_share: Option<f64> = match (boss, id) {
-            (10184, 774 | 8910 | 9839 | 9841) => Some(0.61),
-            (10184, 9750 | 9856 | 9858) => Some(0.52),
+            (10184, 774 | 2090 | 2091 | 3627 | 8910 | 9839 | 9840 | 9841) => Some(0.61),
+            (10184, 8941 | 9750 | 9856 | 9857 | 9858) => Some(0.52),
             (10184, 18562) => Some(0.16),
             (10184, 1_328_622) => Some(0.80),
-            (10184, 1_238_215) => Some(0.63),
+            _ if onyxia_growth => Some(0.63),
             (10184, 19940..=19943) => Some(0.3974),
             (10184, 10328 | 10329) => Some(0.3292),
             (10184, 25903) => Some(0.1313),
             _ => None,
         };
         let fraction = encounter_share
-            .map(|overheal| match demand {
-                // Lower-rank validation measured whole-fight shares across mixed rosters.
-                Some(scale) if !matches!(id, 774 | 8910 | 9839 | 9750 | 9856) => {
-                    (1.0 - (1.0 - overheal) * scale).clamp(0.0, 1.0)
-                }
-                _ => overheal,
+            .map(|overheal| match rank_demand {
+                Some(scale) => (1.0 - (1.0 - overheal) * scale).clamp(0.0, 1.0),
+                None => overheal,
             })
             .or_else(|| share(name));
         if let Some(share) = fraction {
             let mut entry = json!({"spell_id": id, "fraction": share});
-            if (boss, id) == (10184, 1_238_215) {
+            if onyxia_growth {
                 entry["opening"] = json!({
                     "until": 120 * crate::core::time::NS_PER_SECOND,
-                    "fraction": 1.0 - 0.13 * demand.unwrap_or(1.0),
+                    "fraction": 1.0 - 0.13 * rank_demand.unwrap_or(1.0),
                 });
             }
             entries.push(entry);

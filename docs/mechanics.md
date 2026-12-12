@@ -382,6 +382,29 @@ the Go goldens and exporter uses. The departures:
   over 70% of their gross healing with it.
   [Rank 8 Rejuvenation](https://forever.warcraftlogs.com/reports/DKtmBdFCxgzf6HqW?fight=6&type=healing&source=15&ability=9839&view=events)
   and [rank 7 Regrowth](https://forever.warcraftlogs.com/reports/Ng2X4vT9MFrPALk7?fight=4&type=healing&source=34&ability=9856&view=events).
+- Onyxia also uses 61% overhealing for Rejuvenation ranks 4, 5, 6 and 9 and 52%
+  for Regrowth ranks 5 and 8. Wild Growth ranks 1 and 2 use 87% before 120 seconds
+  and 63% thereafter, by tick time. All eight use fixed shares across rosters.
+  [Rejuvenation](https://forever.warcraftlogs.com/reports/3AqGnkJp82YF1wLT?fight=2&type=healing&source=32&ability=9840&view=events),
+  [Regrowth](https://forever.warcraftlogs.com/reports/d8jwy7fYL9Zzvcnt?fight=24&type=healing&source=128&ability=8941&view=events)
+  and [Wild Growth](https://forever.warcraftlogs.com/reports/YAz2MJpcaxbnyCrv?fight=10&type=healing&source=117&ability=1238214&view=events).
+
+  We checked two disjoint sets of Warcraft Logs reports retrospectively. For each
+  Druid, include a rank with at least five successful casts and positive gross
+  healing on the kill. Multiply logged gross healing by the effective share, sum
+  across qualifying ranks and divide by kill duration. The table compares mean
+  absolute error against logged effective HPS for those ranks only. The generic
+  overhealing estimates were 17.76%, 11.15% and 24.58% respectively.
+
+  | Eligible kills | Druid observations | Generic error | Onyxia error | Closer |
+  | ---: | ---: | ---: | ---: | ---: |
+  | 83 | 102 | 42.66 HPS | 7.46 HPS | 96 |
+  | 65 | 77 | 40.07 HPS | 7.05 HPS | 75 |
+
+  This checks how much of a known heal lands. Actual spell choice, cast count
+  and healing assignment remain separate sources of error. The opening sample
+  is small. Across both sets only 12 Druids cast rank 2 Wild Growth five times
+  over the fight and landed a tick in the first two minutes.
 - Heal over time crits, from Forever's level 30 beta logs on foreverlogs.gg (1 to 24 October
   2026) and the client rows: Renew, Rejuvenation, Regrowth and Healing Stream Totem ticks crit
   for 1.5 times the tick, between normal ticks on the same player (a Holy Priest's Renew ticks
