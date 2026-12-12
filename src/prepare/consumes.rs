@@ -312,6 +312,56 @@ fn add_mob_type_bonus_stats(env: &mut Environment, mob_type: &'static str, bonus
 /// applies once, however many are taken.
 const CONSUMABLE_CRIT_RIDER_ITEMS: [i32; 5] = [13452, 250337, 250338, 250348, 250351];
 
+/// `proto.ConsumableType` names of the battle and guardian elixirs.
+const CONSUMABLE_TYPE_BATTLE_ELIXIR: &str = "ConsumableTypeBattleElixir";
+const CONSUMABLE_TYPE_GUARDIAN_ELIXIR: &str = "ConsumableTypeGuardianElixir";
+
+/// Forever rules: a battle or guardian elixir's Intellect does not stack with Arcane Intellect,
+/// Arcane Brilliance, a Scroll of Intellect or another elixir's Intellect; only the strongest
+/// applies. The elixir's other stats still count, so Elixir of Cunning keeps its Agility.
+///
+/// Seen in Forever combat logs (forever.warcraftlogs.com, Hyjal Summit, December 2026): a
+/// player's maximum mana just before a death, which strips every buff at once, compared
+/// between deaths of the same player in the same gear.
+/// - Elixir of the Owl without Arcane Brilliance: +465 (25 Intellect with Kings and talents).
+///   With Brilliance on both sides: +0 in 29 of 42 pairs. Owl and Brilliance together against
+///   neither: +540 to +587, the same as Brilliance alone (+510 to +570).
+/// - Elixir of Cunning with Brilliance on both sides: +0.
+/// - The classic Elixir of the Sages (18 Intellect): +0 with Brilliance, +330 without.
+/// - Cerebral Cortex Compound is not an elixir and does stack: +450 with Brilliance.
+///
+/// Returns the Intellect to bid with, or `None` when the elixir's Intellect is added as it is.
+fn forever_exclusive_elixir_intellect(rules: Rules, consumable: &Consumable) -> Option<f64> {
+    let intellect = consumable.stats[Stat::Intellect];
+    let elixir = consumable.kind == CONSUMABLE_TYPE_BATTLE_ELIXIR
+        || consumable.kind == CONSUMABLE_TYPE_GUARDIAN_ELIXIR;
+    (rules == Rules::Forever && elixir && intellect > 0.0).then_some(intellect)
+}
+
+impl Sim {
+    /// The permanent aura holding an elixir's Intellect in the shared stat category (Forever
+    /// rules, see [`forever_exclusive_elixir_intellect`]).
+    fn register_elixir_intellect_aura(
+        &mut self,
+        unit: UnitId,
+        consumable: &Consumable,
+        intellect: f64,
+    ) -> AuraId {
+        let aura = self.get_or_register_aura(
+            unit,
+            AuraConfig {
+                label: format!("{} Intellect", consumable.name),
+                action_id: Some(ActionId::item(consumable.id)),
+                duration: NEVER_EXPIRES,
+                build_phase: BuildPhase::CONSUMES,
+                ..AuraConfig::default()
+            },
+        );
+        self.make_exclusive_flat_stat_buff(aura, Stat::Intellect, intellect, STAT_BUFF_CATEGORY);
+        self.make_permanent(aura)
+    }
+}
+
 /// Go `consumableStats` with `ConsumableCritIsAllCrit` on (MythicSim patch 166): a consumable's crit
 /// rating with no spell crit of its own counts for spells too, at the same percent.
 fn consumable_stats(mut stats: Stats) -> Stats {
@@ -342,12 +392,18 @@ pub(crate) fn apply_consume_effects(
     // `consumableStats`.
     let mut riders = 0;
     let mut add_consumable_stats = |env: &mut Environment, id: i32| {
-        let mut stats = consumable_by_id(id).stats;
+        let consumable = consumable_by_id(id);
+        let mut stats = consumable.stats;
         if CONSUMABLE_CRIT_RIDER_ITEMS.contains(&id) {
             if riders > 0 {
                 stats[Stat::MeleeCritRating] = 0.0;
             }
             riders += 1;
+        }
+        if let Some(intellect) = forever_exclusive_elixir_intellect(env.sim.rules, &consumable) {
+            stats[Stat::Intellect] = 0.0;
+            env.sim
+                .register_elixir_intellect_aura(unit, &consumable, intellect);
         }
         env.sim.add_stats(unit, &consumable_stats(stats));
     };
