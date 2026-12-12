@@ -134,6 +134,84 @@ fn scrolls_bid_in_the_shared_stat_category_and_are_permanent() {
     );
 }
 
+fn player_with_buffs(buffs: &str, consumables: &str) -> Environment {
+    let request = format!(
+        r#"{{"simOptions":{{"iterations":1,"randomSeed":"100"}},
+        "raid":{{"parties":[{{"players":[{{"name":"Player","class":"ClassWarrior",
+          "race":"RaceHuman","profession1":"Alchemy","buffs":{{}},
+          "consumables":{consumables}}}]}}],"buffs":{buffs}}},
+        "encounter":{{"duration":180,"targets":[{{"level":63,"mobType":"MobTypeElemental"}}]}}}}"#
+    );
+    let request = Request::from_json(request.as_bytes()).expect("a valid request");
+    match Environment::new(request.message(), factory) {
+        Ok(env) => env,
+        Err(refusal) => panic!("{refusal}"),
+    }
+}
+
+#[test]
+fn an_elixirs_intellect_bids_in_the_shared_stat_category() {
+    // Elixir of Cunning (25 Agility and Intellect) and Elixir of the Owl (25 Intellect, crit).
+    let both = r#"{"battleElixirId":250328,"guardianElixirId":250337}"#;
+    let without = player("{}");
+    let gain = |env: &Environment, s: Stat| stat(env, s) - stat(&without, s);
+
+    // Alone, an elixir's Intellect counts in full.
+    let cunning = player(r#"{"battleElixirId":250328}"#);
+    assert_eq!(gain(&cunning, Stat::Intellect), 25.0);
+    assert_eq!(gain(&cunning, Stat::Agility), 25.0);
+    let aura = cunning
+        .sim
+        .get_aura(cunning.player, "Elixir of Cunning Intellect")
+        .expect("the elixir's Intellect aura");
+    let aura = cunning.sim.aura(aura);
+    assert!(aura.active);
+    assert_eq!(aura.duration, NEVER_EXPIRES);
+    let effect = &cunning.sim.effects[aura.exclusive_effects[0].0];
+    assert_eq!(
+        cunning.sim.categories[effect.category.0].name,
+        "StatBuffIntellectAdd"
+    );
+    assert_eq!(effect.priority, 25.0);
+
+    // Two elixirs' Intellect do not stack; Cunning's Agility and Owl's crit still count.
+    let elixirs = player(both);
+    assert_eq!(gain(&elixirs, Stat::Intellect), 25.0);
+    assert_eq!(gain(&elixirs, Stat::Agility), 25.0);
+    assert_eq!(gain(&elixirs, Stat::MeleeCritRating), 28.0);
+
+    // Arcane Brilliance (31 Intellect) beats both; the elixirs' Intellect adds nothing.
+    let brilliance = player_with_buffs(r#"{"arcaneBrilliance":true}"#, "{}");
+    let brilliance_and_elixirs = player_with_buffs(r#"{"arcaneBrilliance":true}"#, both);
+    assert_eq!(gain(&brilliance, Stat::Intellect), 31.0);
+    assert_eq!(
+        stat(&brilliance_and_elixirs, Stat::Intellect),
+        stat(&brilliance, Stat::Intellect)
+    );
+    assert_eq!(
+        stat(&brilliance_and_elixirs, Stat::Agility) - stat(&brilliance, Stat::Agility),
+        25.0
+    );
+}
+
+#[test]
+fn an_elixirs_intellect_adds_as_it_is_outside_forever() {
+    let cunning = consumable_by_id(250328);
+    assert_eq!(
+        forever_exclusive_elixir_intellect(Rules::Forever, &cunning),
+        Some(25.0)
+    );
+    assert_eq!(
+        forever_exclusive_elixir_intellect(Rules::GoReference, &cunning),
+        None
+    );
+    // Cerebral Cortex Compound stacks with Arcane Brilliance in Forever's logs: not an elixir.
+    assert_eq!(
+        forever_exclusive_elixir_intellect(Rules::Forever, &consumable_by_id(8423)),
+        None
+    );
+}
+
 #[test]
 fn bogling_root_adds_one_physical_damage() {
     let (with, without) = base(r#"{"boglingRoot":true}"#);

@@ -81,6 +81,8 @@ fn a_seated_drink_keeps_its_stats() {
     let intellect = stat(&with, "Intellect") - stat(&without, "Intellect");
     let agility = stat(&with, "Agility") - stat(&without, "Agility");
     assert!((16.0..=19.0).contains(&spirit), "Spirit {spirit}");
-    assert!((5.0..6.0).contains(&intellect), "Intellect {intellect}");
+    // 6 since the fixture's elixir Intellect stopped counting beside Arcane Brilliance (12 December
+    // 2026), which moved where the scaled total rounds.
+    assert!((5.0..=6.0).contains(&intellect), "Intellect {intellect}");
     assert!((-18.0..=-15.0).contains(&agility), "Agility {agility}");
 }
