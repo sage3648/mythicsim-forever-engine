@@ -110,7 +110,9 @@ fn a_tanks_healing_needed_fits_the_fights_own_accounts() {
 ///   a second, 11 self heals of 26.062 a second, needs 581.985. Spending the bar once over the
 ///   whole fight would ask for 567.4, so a stretch inside the fight is what sets it.
 /// - Protection Paladin, 109.6 s, pulls full at 7,716: 786.450 lost, 21.124 healed, needs
-///   757.482 (694.9 over the whole fight).
+///   757.482 (694.9 over the whole fight). 758.920 lost since the fixture's Elixir of Cunning
+///   adds no Intellect beside Arcane Brilliance (12 December 2026): the log's own "Spent" lines
+///   give 758.94 a second over its 109.58 s, the need and the self healing are unchanged.
 /// - Feral Bear, 126.6 s, pulls at 7,218 of 9,418 (the form's health is not filled before the
 ///   pull): 871.874 lost, 2.520 healed, needs 878.215, more than it loses on average, because
 ///   its worst stretch outruns the bar.
@@ -143,7 +145,7 @@ fn each_tanks_first_fight_needs_what_the_separate_check_found() {
 // fixture, health lost a second, self healing a second, healing needed a second.
 const FIRST_FIGHTS: [(&str, f64, f64, f64); 3] = [
     (WARRIOR, 661.839, 26.062, 581.985),
-    (PALADIN, 786.450, 21.124, 757.482),
+    (PALADIN, 758.920, 21.124, 757.482),
     (BEAR, 871.874, 2.520, 878.215),
 ];
 
