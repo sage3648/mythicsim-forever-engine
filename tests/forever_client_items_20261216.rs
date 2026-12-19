@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 const HEAD: usize = 0;
 const NECK: usize = 1;
 const BACK: usize = 3;
+const CHEST: usize = 4;
 const LEGS: usize = 8;
 const FEET: usize = 9;
 const TRINKET: usize = 12;
@@ -49,6 +50,31 @@ fn the_revealed_raid_drops_carry_their_tooltip_stats() {
     adds(FEET, 278_480, beast, &[("MeleeCritRating", 14.0)]);
     adds(HEAD, 278_936, beast, &[("DefenseRating", 10.0)]);
     adds(LEGS, 279_488, beast, &[("MeleeHitRating", 10.0)]);
+}
+
+/// The December 17 Forever planner agrees with both level 60 tooltips. In particular,
+/// the harness adds 44 healing in total, including its 15 spell power.
+#[test]
+fn the_demonhide_harness_and_hood_of_fractured_halls_prepare_their_ratings() {
+    let beast = "MobTypeBeast";
+    adds(
+        CHEST,
+        278_608,
+        beast,
+        &[
+            ("Armor", 215.0),
+            ("HealingPower", 44.0),
+            ("SpellDamage", 15.0),
+            ("MeleeCritRating", 14.0),
+            ("SpellCritRating", 14.0),
+        ],
+    );
+    adds(
+        HEAD,
+        278_972,
+        beast,
+        &[("MeleeHitRating", 17.0), ("SpellHitRating", 17.0)],
+    );
 }
 
 /// The spell damage a piece adds against one creature type, if any.
@@ -242,4 +268,33 @@ fn final_judgment_adds_spell_damage_only_against_humanoids() {
     let aura = "Footpads of Final Judgment";
     assert_eq!(versus(FEET, 278_976, aura, "MobTypeHumanoid"), Some(30.0));
     assert_eq!(versus(FEET, 278_976, aura, "MobTypeDemon"), None);
+}
+
+/// The level 60 Forever tooltip for item 278948 gives 1.1% hit and 1.1% attack and cast speed.
+#[test]
+fn destructive_bindings_add_hit_and_speed_over_an_empty_wrist() {
+    let empty = prepare(5, 0, "MobTypeBeast");
+    let worn = prepare(5, 278_948, "MobTypeBeast");
+    for stat in ["MeleeHitRating", "SpellHitRating"] {
+        let rating = |p: &Value| p["player"]["stats"][stat].as_f64().unwrap();
+        assert_eq!(rating(&worn) - rating(&empty), 11.0);
+    }
+    let melee = |p: &Value| p["melee"]["melee_speed_multiplier"].as_f64().unwrap();
+    let cast = |p: &Value| p["player"]["cast_speed"].as_f64().unwrap();
+    assert!((melee(&worn) / melee(&empty) - 1.011).abs() < 1e-9);
+    assert!((cast(&empty) / cast(&worn) - 1.011).abs() < 1e-9);
+}
+
+/// The level 60 tooltips for the two epic Bough stages changed in Forever build 71542.
+#[test]
+fn the_bough_gains_healing_and_spell_damage_when_purified() {
+    let beast = "MobTypeBeast";
+    for (id, healing, damage) in [(266_151, 176.0, 58.0), (266_152, 184.0, 61.0)] {
+        adds(
+            14,
+            id,
+            beast,
+            &[("HealingPower", healing), ("SpellDamage", damage)],
+        );
+    }
 }

@@ -3066,6 +3066,12 @@ the Go goldens and exporter uses. The departures:
   Forever planner and level 60 tooltips (client 1.60.1.71427). The updated live rows keep the
   original class restrictions. The corresponding Alliance and Horde items give identical stats.
   See `tests/forever_live_items_20261216.rs` for the Luminous pieces.
+- Premier sets with the two-piece spell 14467 give 20 Stamina to damage and tank specs too.
+  For unregistered sets, damage and tank specs use the client set rows described above.
+  Healers continue to use their own bonus reader. The December 16
+  Forever planner gives 15 crit rating (critstrkpct 15/14) for 26 Premier chest and leg pieces
+  whose level 70 tooltips show 1.1%. `PREMIER_CRIT_15` lists the IDs in
+  `tools/rust_live_items.py`. See `tests/forever_live_items_20261216.rs`.
 - The other 224 Premier pieces buffed on 16 December 2026 (weapons, shields and the rest of the
   armor sets, item level 65 to 68 or 70) and the four Watcher's Signets (275981 to 275984, item
   level 65 to 70) have live rows written by `tools/rust_live_items.py refresh` from their level 60
@@ -3219,6 +3225,11 @@ the Go goldens and exporter uses. The departures:
   nothing, as they do in Go. Hotfix push 114670 (client 1.60.1.71139, Wowhead Forever's tooltips
   of 5 December 2026, before the raid opens on 9 December) rewrote nine bonuses, which the lines
   below follow.
+  - The December 16 Forever planner and level 60 tooltips (client 1.60.1.71427) put the
+    18 Tier 1 helms at item level 70 and the four cloth chests at 72. The client rows keep
+    their set IDs. The planner resolves the rounded 1.1% lines to 15 crit rating on 280450,
+    280455, 280898, 280904 and 280912, and 13 dodge rating on 280986. The allowlist in
+    `tools/rust_client_items.py` checks the exact item and line before applying either value.
   - The crafted pieces themselves (273884 to 273951, four of each set: legs, hands, shoulders,
     feet) are armor alone at item level 61 in the reference rows. The hotfixes of 20 November 2026
     gave them their stats, and their live rows (`data/forever-live-items.jsonl`, written by
