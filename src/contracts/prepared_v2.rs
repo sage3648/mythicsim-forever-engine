@@ -367,6 +367,10 @@ pub struct Mana {
     /// The lowest maximum mana while Go deactivates every aura at the end of a fight.
     /// Each Mana change clamps current mana, and time to OOM reads it afterwards.
     pub teardown_max: f64,
+    /// The share of the maximum mana every fight starts without, 0 to 1
+    /// (`Player.missing_mana_percent`). Left out when the fight starts full, as in the reference.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub missing_at_start: f64,
 }
 
 /// A Seal of Command rank: the castable seal, its aura and its judgement.

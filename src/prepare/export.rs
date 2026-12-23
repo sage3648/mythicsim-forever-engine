@@ -1416,6 +1416,9 @@ pub(crate) fn export_state(
     if !env.sim.unit(player).mana_bar.enabled {
         prepared["player"]["mana"] = json!({"max": 0.0, "base": 0.0, "spirit_regen_per_second": 0.0,
             "regen_per_second_casting": 0.0, "regen_per_second_not_casting": 0.0, "teardown_max": 0.0});
+    } else if env.sim.unit(player).missing_mana_percent > 0.0 {
+        prepared["player"]["mana"]["missing_at_start"] =
+            json!(env.sim.unit(player).missing_mana_percent / 100.0);
     }
     unrepresented.sort();
     prepared["unrepresented"] = json!(unrepresented);

@@ -83,7 +83,11 @@ const FOREVER_ENUMS: [(&str, &[(&str, i32)]); 1] = [(
 /// boss, which is a Humanoid by `mob_type`. An item's bonus against a family holds when every
 /// target is of one it names (`src/prepare/forever_effect_items.rs`). A name the enum lacks is
 /// refused as an unknown `mob_type` is; a target with none is what it was before the field.
-const FOREVER_FIELDS: [ForeverField; 15] = [
+///
+/// `Player.missing_mana_percent` starts every fight that much of the maximum mana short, 0 to 100,
+/// to see how a rotation plays once mana runs low. It counts what is missing so that a request
+/// without it (0) starts full, as before.
+const FOREVER_FIELDS: [ForeverField; 16] = [
     ForeverField {
         message: "proto.APLActionCastFriendlySpell",
         ..ForeverField::list("players", "players", 1000, FieldKind::Int32)
@@ -196,6 +200,13 @@ const FOREVER_FIELDS: [ForeverField; 15] = [
             FieldKind::Enum,
         )
     },
+    ForeverField::scalar(
+        "proto.Player",
+        "missing_mana_percent",
+        "missingManaPercent",
+        1014,
+        FieldKind::Double,
+    ),
 ];
 
 /// Messages Forever has that the reference schema lacks, with their fields.
