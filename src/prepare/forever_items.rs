@@ -285,19 +285,15 @@ fn apply_raid_equip_effect(env: &mut Environment, item: i32) {
     }
 }
 
-/// The doubling of Legwraps of Gathering Flame for a player who stands still. A fight whose
-/// rotation holds no move has the player in place from before the pull to its end, so the second
-/// aura is up throughout. A rotation that moves the player gets the plain line only: the engine
-/// does not follow the five seconds after each move, and leaving the doubling out never credits
-/// more than the item gives.
+pub(crate) const GATHERING_FLAME: &str = "Legwraps of Gathering Flame";
+
+/// As with a stationary fight, the player begins standing still. The movement
+/// effect switches the second aura off and back on only when a move runs.
 fn gathering_flame(env: &mut Environment) {
-    if super::common_effects::rotation_moves(env) {
-        return;
-    }
     let aura = env.sim.register_aura(
         env.player,
         AuraConfig {
-            label: "Legwraps of Gathering Flame".to_string(),
+            label: GATHERING_FLAME.to_string(),
             action_id: Some(ActionId::spell(1309243)),
             ..AuraConfig::default()
         },
@@ -724,7 +720,10 @@ fn create_weapon_proc_spell(
 ///   Forever reports (client 1.60.1.70938, 14 and 15 November 2026), 1.93 (1.85 to 2.02) a minute,
 ///   1.95 in place of the reference's 1.7. Off hand swings (12 in 12,870) and ranged type hits (0
 ///   in 579) do not roll it, as the main hand proc already rolls.
-const FOREVER_WEAPON_DAMAGE_PPM: &[(i32, f64)] = &[(6472, 1.75), (13361, 1.95)];
+/// - Alcor's Sunrazor (14555), 18833: 595 procs in 14,084 eligible hits from six wearers
+///   across twelve Forever runs, 1.95 per minute (1.84 to 1.99) in either hand. See EV-0221
+///   in <https://github.com/wowsims/forever/pull/1262>.
+const FOREVER_WEAPON_DAMAGE_PPM: &[(i32, f64)] = &[(6472, 1.75), (13361, 1.95), (14555, 1.95)];
 
 fn weapon_damage_proc(env: &mut Environment, proc: &WeaponDamageProc) {
     let ppm = FOREVER_WEAPON_DAMAGE_PPM
