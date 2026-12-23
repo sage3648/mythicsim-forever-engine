@@ -195,6 +195,16 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     // rolling hits of 397 wearers in either hand, 15 November to 1 December, 0.52 (0.51 to 0.53),
     // 0.50 with the swapped stretches kept. Rogues and Warriors both read 0.52.
     (12590, 0.5),
+    // wowsims/forever EV-0136, counts of 19 and 22 November 2026: Dazzling Longsword 7,473 procs
+    // on 58 wearers, 2.77 (2.66 to 2.88); Phantom Blade 2,428 on 44, 2.01 (1.92 to 2.11); Lord
+    // General's Sword 7,168 on 25, 1.98 (1.90 to 2.04).
+    (869, 2.75),
+    (7961, 2.0),
+    (11817, 2.0),
+    // wowsims/forever EV-0293, 5 November to 20 December 2026: Eskhandar's Left Claw 9,965 procs
+    // on 129 wearers, 2.02 (1.97 to 2.06); Eskhandar's Right Claw 3,327 on 49, 1.52 (1.47 to 1.57).
+    (18202, 2.0),
+    (18203, 1.5),
     // Demonfork, EV-0228. Count applications and refreshes, never the drain's heals.
     // 31,772 procs on 175,923 eligible hits at 2.8 seconds, rounded to 0.05 PPM.
     (12621, 3.85),
