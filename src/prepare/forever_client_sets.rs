@@ -63,8 +63,8 @@
 //! - (4) "Chance on melee autoattack and spellcast to increase your damage and healing done by
 //!   magical spells and effects by up to 65 for 10 sec." 450625, Lightforge Armor's (5)
 //!   Crusader's Wrath, casting 27499 (65 spell damage and healing). Its row has ProcChance 100
-//!   and no rate; it runs at Lightforge's 3 per minute on melee autoattacks
-//!   (`forever_item_sets::crusaders_wrath`), the spellcast half unread, as Lightforge's is.
+//!   and no rate. Both sets use the same rate from combat logs on landed white swings
+//!   and eligible spell casts (`forever_item_sets::crusaders_wrath`).
 //! - (5) "When struck by a harmful spell, has a 7% chance of Silencing the caster for 3 sec."
 //!   1302716: crowd control, applied as nothing.
 //! - (6) "Increases damage and healing done by magical spells and effects by up to 23." 14047.

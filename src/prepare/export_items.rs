@@ -3011,6 +3011,9 @@ fn set_stat_proc_effects(env: &Environment, unrepresented: &mut Vec<String>) -> 
             "gain_log": format!("Gained {} from {}.", flat_string(&stats), action_id_string(&id)),
             "expire_log": format!("Lost {} from fading {}.", flat_string(&stats), action_id_string(&id)),
         });
+        if aura_id == 27499 && env.sim.rules == super::sim::Rules::Forever {
+            effect["cast_chances"] = json!(crusaders_wrath_cast_chances(env));
+        }
         // Defias Juggernaut rolls on hits that dealt damage only (the hotfixes of 8 December
         // 2026, `forever_client_sets.rs` `defias_enforcers_garb_5`).
         if set_aura == super::forever_client_sets::DEFIAS_ENFORCERS_GARB_5 {
@@ -3019,6 +3022,30 @@ fn set_stat_proc_effects(env: &Environment, unrepresented: &mut Vec<String>) -> 
         effects.push(effect);
     }
     effects
+}
+
+/// One roll per eligible mana cast, using the base cast time with a 1.5 second floor.
+/// The hit table is separate so a multi-target spell cannot roll once per target.
+fn crusaders_wrath_cast_chances(env: &Environment) -> Vec<Value> {
+    use super::spell::Resource;
+    let mut chances = Vec::new();
+    for (position, spell) in env.sim.unit(env.player).spellbook.iter().enumerate() {
+        let spell = env.sim.spell(*spell);
+        let costs_mana = spell
+            .cost
+            .as_ref()
+            .is_some_and(|cost| cost.resource == Resource::Mana && cost.base_cost > 0);
+        if !costs_mana
+            || spell.flags.matches(SpellFlag::PROC)
+            || spell.proc_mask.matches(ProcMask::MELEE_OR_RANGED)
+        {
+            continue;
+        }
+        let seconds = (spell.default_cast.cast_time as f64 / 1e9).max(1.5);
+        let chance = super::forever_item_sets::CRUSADERS_WRATH_PPM * seconds / 60.0;
+        chances.push(json!({"spell": position, "chance": chance}));
+    }
+    chances
 }
 
 /// melee_procs.go `meleeProcEffects`: the weapon, item and set procs that act on melee hits, in

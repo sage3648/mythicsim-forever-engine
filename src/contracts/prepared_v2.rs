@@ -2638,6 +2638,9 @@ pub enum Effect {
         /// does.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         add_stack: bool,
+        /// Independent rolls on cast completion, indexed by spell like the hit chances.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        cast_chances: Vec<SpellChance>,
         /// Only a landed hit that dealt damage rolls it, as Defias Juggernaut since the hotfixes
         /// of 8 December 2026.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
