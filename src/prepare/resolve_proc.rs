@@ -135,19 +135,38 @@ pub(crate) fn weapon_proc() -> ProcOpt {
     })
 }
 
+/// The procs per minute of an item's harmful spell proc, on the cast time of the spell that
+/// landed, by the trigger's id. Each row states a chance of 100 and no rate, and logs show the
+/// 100 to be a sentinel (docs/mechanics.md, spell procs on cast time):
+///
+/// - Galgann's Firehammer (1293980): 2 (EV-0321).
+/// - Farraki Kris (1294644): 1.75 (EV-0321).
+/// - Soulrip Staff (1307315): 2 (EV-0297).
+/// - Prism of Duality (1308128): 2.6, half of it each of its two hits, which are two listeners
+///   here (EV-0297).
+fn cast_time_rate(trigger: i32) -> Option<f64> {
+    match trigger {
+        1_293_980 | 1_307_315 => Some(2.0),
+        1_294_644 => Some(1.75),
+        1_308_128 => Some(1.3),
+        _ => None,
+    }
+}
+
 /// Go `ItemProcChance`: the column's chance on an item or enchant proc
 /// [`item_proc_rolls_the_column`] picks it for. A rate option that replaces the chance has to
 /// come after this one.
 pub(crate) fn item_proc_chance(s: &'static Spell) -> ProcOpt {
     Rc::new(move |sim, _, trigger| {
-        if sim.rules == super::sim::Rules::Forever && s.id == 1293980 {
-            // Galgann's Firehammer. The 100 in SpellAuraOptions 245973 is a
-            // sentinel. EV-0321 measured 2 PPM on cast time after December 10.
+        let measured = (sim.rules == super::sim::Rules::Forever)
+            .then(|| cast_time_rate(s.id))
+            .flatten();
+        if let Some(ppm) = measured {
             // Roll on each enemy hit, including a landed debuff without damage.
             trigger.callback = CallbackMask::ON_SPELL_HIT_DEALT;
             trigger.outcome = HitOutcome::LANDED;
             trigger.require_damage_dealt = false;
-            trigger.cast_time_ppm = Some(2.0);
+            trigger.cast_time_ppm = Some(ppm);
         } else if item_proc_rolls_the_column(s) {
             trigger.proc_chance = f64::from(s.proc_chance) / 100.0;
         }

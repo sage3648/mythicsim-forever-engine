@@ -51,6 +51,8 @@ fn less_mana_at_the_start_costs_damage() {
 #[test]
 fn a_percent_out_of_range_is_refused() {
     for missing in [-1.0, 100.5] {
-        assert!(prepare_json_with(&request(Some(missing)), "missing-mana", Rules::Forever).is_err());
+        assert!(
+            prepare_json_with(&request(Some(missing)), "missing-mana", Rules::Forever).is_err()
+        );
     }
 }

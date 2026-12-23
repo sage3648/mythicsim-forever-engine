@@ -745,9 +745,9 @@ UNSTATED_PROC = [
         # swing, or that a miss is what wakes it.
         "Equip: Misses with Rumination have a 50% chance to strike again. (Proc chance: 50%, 6s "
         "cooldown)",
-        # Prism of Duality 278304: its aura (1308128, ProcChance 100 on harmful spells, 100 ms
-        # recovery) names no spell. The client has a Nature hit and an Arcane hit of the name
-        # (1308131 and 1308132, 154 with variance 0.4), and no row states which one a cast deals.
+        # Prism of Duality 278304: its aura (1308128) names no spell. Logs show it casts its
+        # Nature or its Arcane hit (1308131 and 1308132), each half of the time
+        # (EQUIP_DAMAGE_PROC_ITEMS). The Elves are no creature type or family a request names.
         "Equip: Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage. Deals 3 "
         "times as much damage to Elves. (100ms cooldown)",
         # Totem of Elders 278963: its aura (1308939, ProcChance 100 on harmful spells) holds 1000

@@ -10,13 +10,12 @@
 //! - Mask of Festering Madness (278237), three Combat Rogue Quick Sims: leather head with 1.2% hit
 //!   (12 hit rating). Its shorter diseases on the wearer are left out.
 //! - Prism of Duality (278304), an Enhancement Shaman's Best Gear: a trinket with 1.2% hit. Its
-//!   Nature or Arcane damage on harmful spells is a dummy aura (1308128) that names no spell, so
-//!   the trinket is worn without it. The same character wears Totem of Elders (278963), whose
+//!   Nature or Arcane damage on harmful spells is modelled since 24 December 2026
+//!   (`tests/forever_cast_time_procs_20261224.rs`). The same character wears Totem of Elders (278963), whose
 //!   Flame Shock extension is a dummy aura too (1308939) and is left out.
 //! - Soulrip Staff (278229), an Affliction Warlock: a staff with 94 spell damage and healing whose
 //!   equip aura (1307315, ProcChance 100, 1 sec recovery) casts Soulrip (1307288), 82 to 114
-//!   Shadow on the target, on each harmful spell the wearer casts, three times as much against
-//!   Undead, as Farraki Kris's Blood Sacrifice is read.
+//!   Shadow on the target, at 2 procs a minute on cast time, three times as much against Undead.
 //! - Wand of Forgotten Wails (278226), two Shadow Priests: 13 spell damage and healing.
 //! - Greathelm of the Colossus (278258), a DPS Warrior: plate head with 230 bonus armor and 1% hit.
 //!   Its longer melee reach is left out.
@@ -50,11 +49,9 @@ const WAND_OF_FORGOTTEN_WAILS: i64 = 278226;
 const GREATHELM_OF_THE_COLOSSUS: i64 = 278258;
 const BULWARK_OF_LOST_SEASONS: i64 = 278216;
 
-/// The spells of the dummy auras left out: Rumination's two strikes, Prism of Duality's aura and
-/// its two hits, Totem of Elders' aura and Bulwark of Lost Seasons' aura and four hits.
-const LEFT_OUT_SPELLS: [i64; 12] = [
-    1306682, 1306683, 1306684, 1308128, 1308131, 1308132, 1308939, 1306675, 1306676, 1306677,
-    1306678, 1306679,
+/// The spells of the dummy auras left out: Rumination's two strikes, Totem of Elders' aura and Bulwark of Lost Seasons' aura and four hits.
+const LEFT_OUT_SPELLS: [i64; 9] = [
+    1306682, 1306683, 1306684, 1308939, 1306675, 1306676, 1306677, 1306678, 1306679,
 ];
 const SOULRIP_HIT: i64 = 1307288;
 
@@ -179,9 +176,10 @@ fn mask_of_festering_madness_gives_its_hit() {
     assert_eq!(added(&with, &bare, "ShadowResistance"), 5.0);
 }
 
-/// The prism gives its 1.2% hit and the totem nothing: neither dummy aura is prepared or dealt.
+/// The prism gives its 1.2% hit and the totem nothing: the totem's dummy aura is neither prepared
+/// nor dealt. The prism's two hits are in `tests/forever_cast_time_procs_20261224.rs`.
 #[test]
-fn prism_of_duality_and_totem_of_elders_are_worn_without_their_auras() {
+fn prism_of_duality_gives_its_hit_and_totem_of_elders_nothing() {
     let with = prepared(&request(SHAMAN));
     let bare = prepared(&without(SHAMAN, PRISM_OF_DUALITY));
     assert_eq!(added(&with, &bare, "MeleeHitRating"), 12.0);

@@ -3270,8 +3270,8 @@ the Go goldens and exporter uses. The departures:
     states, in the shape of Claymore of Two Moons': Rumination's "Misses with Rumination have a
     50% chance to strike again" (1306682, ProcChance 50, 6 sec recovery; the client's two weapon
     strikes 1306683 and 1306684 are named by no row, nor which hand strikes or that a miss wakes
-    it), Prism of Duality's Nature or Arcane hit (1308128; hits 1308131 and 1308132, no row states
-    which a cast deals), Totem of Elders' Flame Shock extension (1308939, 1000 and 2000 ms; the
+    it), Prism of Duality's Nature or Arcane hit (1308128; hits 1308131 and 1308132, modelled since
+    24 December 2026, below), Totem of Elders' Flame Shock extension (1308939, 1000 and 2000 ms; the
     engine has no damage over time a hit lengthens) and Bulwark of Lost Seasons' damage on a block
     (1306676; four hits in three schools, 1306675 and 1306677 to 1306679, no row states the live
     season). The items are worn without them. Lines that change nothing in a fight are left out
@@ -3742,6 +3742,40 @@ public combat log measurements. The reference rules are unchanged.
   casts of different lengths would distinguish the two.
 
 See `tests/dungeon_weapon_effects.rs` for preparation, trigger selection and combat results.
+
+### Spell procs on cast time, 24 December 2026
+
+Four items share a shape: an equip aura that hears harmful spells, a stated chance of 100, no
+procs per minute row and a tooltip that says "Chance on harmful spell cast". The 100 was read as
+the row states it for Farraki Kris and Soulrip Staff, so they fired on every harmful spell their
+cooldown allowed. Logs show a rate priced on the cast time of the spell that landed, at least
+1.5 seconds, once for each enemy hit, as Galgann's Firehammer above:
+
+| Item | Trigger | Procs a minute | Evidence |
+| --- | --- | ---: | --- |
+| Galgann's Firehammer (9419) | 1293980 | 2 | EV-0321: 1,820 procs, 34,682 rolls |
+| Farraki Kris (274647) | 1294644 | 1.75 | EV-0321: 2,545 procs, 55,776 rolls, 81 casters |
+| Soulrip Staff (278229) | 1307315 | 2 | EV-0297: 7,714 procs, 150,682 rolls, 115 casters |
+| Prism of Duality (278304) | 1308128 | 2.6 | EV-0297: 8,850 procs, 127,058 rolls, 90 casters |
+
+- [EV-0297](https://github.com/wowsims/forever/blob/d500f7ebbf2848242ab567c536bcdccb9748d1ee/docs/evidence/EV-0297-soulrip-staff-and-prism-of-duality-procs.md)
+  and
+  [EV-0321](https://github.com/wowsims/forever/blob/d500f7ebbf2848242ab567c536bcdccb9748d1ee/docs/evidence/EV-0321-proc-rates-of-four-spell-procs-on-cast-time.md)
+  hold the counts.
+- The Prism was counted again here from 13 Hyjal Summit reports on foreverlogs.gg (3854 to 4301,
+  December 2026): 578 procs, 285 Nature or missed Nature against 286 Arcane. The Arcane hit lands 10 to 70 ms
+  after the spell that rolled it and the Nature one, a missile, later. Counting the Arcane hits
+  that follow a landing on the same target and doubling them gives 2.25 procs a minute (247
+  hits, a standard error near 0.15). Starfire rolled about three times as often as Wrath, which
+  is a rate on cast time and not a flat chance.
+- The Prism casts Nature 1308131 or Arcane 1308132, one in two each: two listeners at 1.3.
+- "Deals 3 times as much damage to Elves" is not applied: no creature type or family a request
+  names is an Elf. Several Hyjal Summit bosses are night elves, so the trinket is worth more
+  there.
+- An area channel rolls no Prism proc in the logs and does roll Soulrip Staff's. The engine
+  rolls neither on a channel's own ticks.
+
+See `tests/forever_cast_time_procs_20261224.rs`.
 
 ### Oils, Dragonbreath Chili and Arcanum of Rapidity, live rows of 22 December 2026
 
