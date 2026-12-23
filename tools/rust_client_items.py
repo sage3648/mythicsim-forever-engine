@@ -740,9 +740,9 @@ UNSTATED_PROC = [
         # what it does, so the item is worn without it.
         # Rumination 278218: its aura (1306682, SpellAuraOptions 247078: ProcChance 50, 6 sec
         # recovery, ProcTypeMask 20, melee swings and specials) names no spell and no miss. The
-        # client has two weapon strikes of the name (1306683 and 1306684, Weapon Damage of 0),
-        # and no row says which hand strikes, whether a special strikes again as itself or as a
-        # swing, or that a miss is what wakes it.
+        # client has a weapon strike of the name for each hand (1306683 and 1306684, Weapon Damage
+        # of 0). Raid logs show that only a missed white swing wakes it, and `rumination` in
+        # `src/prepare/forever_items.rs` models it by hand.
         "Equip: Misses with Rumination have a 50% chance to strike again. (Proc chance: 50%, 6s "
         "cooldown)",
         # Prism of Duality 278304: its aura (1308128) names no spell. Logs show it casts its

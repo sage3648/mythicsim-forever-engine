@@ -97,6 +97,8 @@ struct Variants {
     sulfuras: Option<[Vec<Option<f64>>; 2]>,
     /// Thunderfury's chances, likewise.
     thunderfury: Option<[Vec<Option<f64>>; 2]>,
+    /// Rumination's strikes by spell, for the hands that hold it under either set.
+    miss_strikes: Option<[Vec<Option<SpellId>>; 2]>,
     /// Dragon's Call's chances, which its weapon proc manager rebuilds for the weapon in the hand.
     whelp: Option<[Vec<Option<f64>>; 2]>,
     /// The stacking on-use trinkets whose proc manager the swap rebuilds, as Badge of the
@@ -342,6 +344,19 @@ impl<A: Agent> Fight<A> {
         if let (Some(main), Some(swapped)) = (crusader(effects), crusader(&worn)) {
             if main != swapped {
                 variants.crusader = Some([main, swapped]);
+            }
+        }
+        let miss_strikes = |effects: &[Effect]| {
+            effects.iter().find_map(|effect| match effect {
+                Effect::MissStrikesAgain { strikes, .. } => {
+                    Some(super::miss_strikes_again::strikes_by_spell(strikes, spells))
+                }
+                _ => None,
+            })
+        };
+        if let (Some(main), Some(swapped)) = (miss_strikes(effects), miss_strikes(&worn)) {
+            if main != swapped {
+                variants.miss_strikes = Some([main, swapped]);
             }
         }
         let procs = |effects: &[Effect]| -> Vec<ProcHears> {
@@ -742,6 +757,11 @@ impl<A: Agent> Fight<A> {
         let variants = swap.variants.clone();
         if let (Some(by_set), Some(crusader)) = (variants.crusader, self.crusader.as_mut()) {
             crusader.chances = by_set[index].clone();
+        }
+        if let (Some(by_set), Some(bound)) =
+            (variants.miss_strikes, self.miss_strikes_again.as_mut())
+        {
+            bound.strikes = by_set[index].clone();
         }
         if let (Some(by_set), Some(bar)) = (variants.rage, self.rage.as_mut()) {
             let [main_hand, off_hand, main_crit, off_crit] = by_set[index];

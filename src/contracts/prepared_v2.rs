@@ -1958,6 +1958,15 @@ pub struct PaladinAuraRank {
     pub aura: String,
 }
 
+/// A white swing and the strike a miss of it can bring ([`Effect::MissStrikesAgain`]), by their
+/// positions in the spellbook.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SwingStrike {
+    pub swing: usize,
+    pub strike: usize,
+}
+
 /// A spell a dynamic proc manager hears, by spellbook position, with the chance it rolls.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -2157,6 +2166,19 @@ pub enum Effect {
         /// Forever counts avoided swings too. Older inputs use the landed-hit rule.
         #[serde(default, skip_serializing_if = "is_false")]
         every_swing: bool,
+    },
+    /// Rumination (Forever's rules): a white swing among `strikes` that misses can strike again at
+    /// once with the same hand, `proc_chance` of the time behind the trigger aura's recovery. The
+    /// strike is the hand's weapon damage on the melee special table.
+    MissStrikesAgain {
+        trigger_aura: String,
+        proc_chance: f64,
+        /// Each hand's strike, absent for a hand that holds the weapon in no set.
+        main_hand_strike: Option<usize>,
+        off_hand_strike: Option<usize>,
+        /// The hands that hold the weapon: each one's white swing and its strike. An item swap
+        /// changes them.
+        strikes: Vec<SwingStrike>,
     },
     /// The Undead racial Touch of the Grave: landed hits can drain the target.
     TouchOfTheGrave {
@@ -5967,6 +5989,7 @@ impl Effect {
             Effect::Scorch { .. } => "scorch",
             Effect::TouchOfTheGrave { .. } => "touch_of_the_grave",
             Effect::BladeOfHanna { .. } => "blade_of_hanna",
+            Effect::MissStrikesAgain { .. } => "miss_strikes_again",
             Effect::Eureka { .. } => "eureka",
             Effect::Berserking { .. } => "berserking",
             Effect::BloodFury { .. } => "blood_fury",

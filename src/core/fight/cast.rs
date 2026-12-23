@@ -972,6 +972,7 @@ impl<A: Agent> Fight<A> {
                 let result = self.calc_physical_damage(spell, target, damage, outcome);
                 self.deal_damage(spell, result, false);
             }
+            SpellBehavior::StrikeAgain(hand) => self.apply_strike_again(spell, target, hand),
             SpellBehavior::FixedHit(base) => {
                 let result = self.calc_damage_with(spell, target, base, super::Outcome::AlwaysHit);
                 self.deal_damage(spell, result, false);
@@ -1630,6 +1631,7 @@ impl<A: Agent> Fight<A> {
             | SpellBehavior::ThunderfuryBounce
             | SpellBehavior::FixedHit(_)
             | SpellBehavior::FixedTableDamage { .. }
+            | SpellBehavior::StrikeAgain(_)
             | SpellBehavior::EffectRoll { .. }
             | SpellBehavior::None => false,
         }

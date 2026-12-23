@@ -217,6 +217,7 @@ const COMMON_EFFECTS: &[&str] = &[
     "stacking_on_use",
     "sulfuras_hand_of_ragnaros",
     "blade_of_hanna",
+    "miss_strikes_again",
     "energize_proc",
     "eureka",
     "exclusive_category",
@@ -546,7 +547,9 @@ fn common_claims(effect: &Effect) -> Vec<(&'static str, &str)> {
         | Effect::SpellDataStatProc {
             trigger_aura, aura, ..
         } => vec![("player", trigger_aura), ("player", aura)],
-        Effect::HealthRageProc { trigger_aura, .. } | Effect::EnergyProc { trigger_aura, .. } => {
+        Effect::HealthRageProc { trigger_aura, .. }
+        | Effect::EnergyProc { trigger_aura, .. }
+        | Effect::MissStrikesAgain { trigger_aura, .. } => {
             vec![("player", trigger_aura)]
         }
         Effect::BattleSquawk { aura, .. }
@@ -857,6 +860,7 @@ const SWAP_EFFECT_FIELDS: &[(&str, &[&str])] = &[
     ("emerald_dragon_whelp", &["chances"]),
     ("spell_data_damage_proc", &["chances", "trigger_spells"]),
     ("extra_attack_proc", &["chances"]),
+    ("miss_strikes_again", &["strikes"]),
     ("stacking_cd_on_use", &["chances"]),
     ("armor_debuff_proc", &["chances"]),
     // Warrior's Resolve and Darkmoon Card: Heroism's proc managers, rebuilt likewise.

@@ -3268,9 +3268,7 @@ the Go goldens and exporter uses. The departures:
     takes nothing: a target here has no mana bar.
   - Not modelled, each a dummy aura (4) the server acts on, whose link to what it does no row
     states, in the shape of Claymore of Two Moons': Rumination's "Misses with Rumination have a
-    50% chance to strike again" (1306682, ProcChance 50, 6 sec recovery; the client's two weapon
-    strikes 1306683 and 1306684 are named by no row, nor which hand strikes or that a miss wakes
-    it), Prism of Duality's Nature or Arcane hit (1308128; hits 1308131 and 1308132, modelled since
+    50% chance to strike again" (1306682, modelled since 24 December 2026, below), Prism of Duality's Nature or Arcane hit (1308128; hits 1308131 and 1308132, modelled since
     24 December 2026, below), Totem of Elders' Flame Shock extension (1308939, 1000 and 2000 ms; the
     engine has no damage over time a hit lengthens) and Bulwark of Lost Seasons' damage on a block
     (1306676; four hits in three schools, 1306675 and 1306677 to 1306679, no row states the live
@@ -3742,6 +3740,25 @@ public combat log measurements. The reference rules are unchanged.
   casts of different lengths would distinguish the two.
 
 See `tests/dungeon_weapon_effects.rs` for preparation, trigger selection and combat results.
+
+### Rumination's second strike, 24 December 2026
+
+Rumination (278218): "Misses with Rumination have a 50% chance to strike again." The client gives
+its aura (1306682) a 50% chance and a 6 second recovery, and a weapon strike of its name for each
+hand (1306683 and 1306684), linked by no row. The rest is read from 11 public raid reports of 6
+Rogues and 5 Warriors, 9 to 16 December 2026 (wowsims/forever EV-0307).
+
+- Only a white swing that misses wakes it: 578 strikes after 5,270 misses out of recovery, none
+  after 1,513 dodges, 2 after 487 parries, 6 after 1,942 avoided abilities. A Heroic Strike in place
+  of the swing is an ability.
+- The hand that missed strikes, for its weapon damage on the melee special table (the off hand's
+  halved), as the Windfury Totem's strike rolls it. The logs do not state the table.
+- The strike rolls weapon and equip procs, and the main hand's rolls Windfury Totem (Instant Poison
+  after 14.7% of strikes, Windfury 12.8%, Flame Lash 4.9%). It is no white swing: it gives no rage
+  and Unbridled Wrath does not hear it (1.8% against 16.3%).
+- Own hand, the logs read 41.9% (38.7 to 45.1), but they do not say which hand missed and that count
+  shares the misses out by weapon speed, so the client's 50% stays.
+- Two Ruminations share the trigger and its recovery.
 
 ### Spell procs on cast time, 24 December 2026
 

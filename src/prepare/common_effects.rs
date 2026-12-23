@@ -411,6 +411,42 @@ fn item_use_effects(env: &mut Environment, unrepresented: &mut Vec<String>) -> V
         }
         effects.push(effect);
     }
+    // Rumination: a white swing of the hand that holds it that misses can strike again with that
+    // hand (Forever's rules).
+    if let Some(trigger) = env.sim.get_aura(player, "Rumination") {
+        use super::forever_items::{RUMINATION, RUMINATION_CHANCE, RUMINATION_STRIKES};
+        use super::spell::ProcMask;
+        use crate::contracts::prepared_v2::ActionId;
+        let hands = super::shared_items::proc_mask_for_weapon_effect(&env.sim, player, RUMINATION);
+        let at = |id: &ActionId| {
+            env.sim
+                .unit(player)
+                .spellbook
+                .iter()
+                .position(|spell| env.sim.spell(*spell).action_id == *id)
+        };
+        let auto = |tag| ActionId {
+            other_id: "OtherActionAttack".to_string(),
+            tag,
+            ..ActionId::default()
+        };
+        let strikes: Vec<Value> = [ProcMask::MELEE_MH_AUTO, ProcMask::MELEE_OH_AUTO]
+            .into_iter()
+            .zip([auto(1), auto(2)])
+            .zip(RUMINATION_STRIKES)
+            .filter(|((hand, _), _)| hands.matches(*hand))
+            .filter_map(|((_, auto), strike)| {
+                Some(json!({"swing": at(&auto)?, "strike": at(&ActionId::spell(strike))?}))
+            })
+            .collect();
+        effects.push(json!({
+            "kind": "miss_strikes_again", "trigger_aura": env.sim.aura(trigger).label,
+            "proc_chance": RUMINATION_CHANCE,
+            "main_hand_strike": at(&ActionId::spell(RUMINATION_STRIKES[0])),
+            "off_hand_strike": at(&ActionId::spell(RUMINATION_STRIKES[1])),
+            "strikes": strikes,
+        }));
+    }
     for spell in items {
         let s = env.sim.spell(spell);
         let item = s.action_id.item_id;

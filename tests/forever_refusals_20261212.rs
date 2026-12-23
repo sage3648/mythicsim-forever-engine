@@ -5,8 +5,8 @@
 //! - Sorrow's Reflection (278667), five Affliction Warlock Quick Sims: a Nature wand of 96 to 180
 //!   at 1.80, 0.5% crit (7 crit rating), 22 healing and 7 damage.
 //! - Rumination (278218), seven DPS and Protection Warrior sims: a sword of 82 to 154 at 2.50 and
-//!   20 attack power. Its "Misses with Rumination have a 50% chance to strike again" is a dummy
-//!   aura (1306682) that names no spell, so the sword is worn without it.
+//!   20 attack power. Its "Misses with Rumination have a 50% chance to strike again" is modelled
+//!   since 24 December 2026 (`tests/forever_rumination_20261224.rs`).
 //! - Mask of Festering Madness (278237), three Combat Rogue Quick Sims: leather head with 1.2% hit
 //!   (12 hit rating). Its shorter diseases on the wearer are left out.
 //! - Prism of Duality (278304), an Enhancement Shaman's Best Gear: a trinket with 1.2% hit. Its
@@ -49,10 +49,8 @@ const WAND_OF_FORGOTTEN_WAILS: i64 = 278226;
 const GREATHELM_OF_THE_COLOSSUS: i64 = 278258;
 const BULWARK_OF_LOST_SEASONS: i64 = 278216;
 
-/// The spells of the dummy auras left out: Rumination's two strikes, Totem of Elders' aura and Bulwark of Lost Seasons' aura and four hits.
-const LEFT_OUT_SPELLS: [i64; 9] = [
-    1306682, 1306683, 1306684, 1308939, 1306675, 1306676, 1306677, 1306678, 1306679,
-];
+/// The spells of the dummy auras left out: Totem of Elders' aura and Bulwark of Lost Seasons' aura and four hits.
+const LEFT_OUT_SPELLS: [i64; 6] = [1308939, 1306675, 1306676, 1306677, 1306678, 1306679];
 const SOULRIP_HIT: i64 = 1307288;
 
 fn request(fixture: &str) -> Value {
@@ -153,19 +151,13 @@ fn sorrows_reflection_gives_crit_healing_and_damage() {
     assert_eq!(added(&with, &bare, "SpellDamage"), 8.0);
 }
 
-/// Rumination is a plain sword with 24 attack power (20 until the item pass of 14 December
-/// 2026): no strike again is prepared or dealt.
+/// Rumination gives 24 attack power (20 until the item pass of 14 December 2026).
 #[test]
-fn rumination_is_worn_without_its_strike_again() {
+fn rumination_gives_its_attack_power() {
     let with = prepared(&request(WARRIOR));
     let bare = prepared(&without(WARRIOR, RUMINATION));
     assert!(added(&with, &bare, "AttackPower") >= 24.0);
     assert_eq!(added(&with, &bare, "RangedAttackPower"), 24.0);
-    let player = simulate(&with);
-    for spell in LEFT_OUT_SPELLS {
-        assert!(!names_spell(&with, spell), "{spell}");
-        assert!(!names_spell(&player, spell), "{spell}");
-    }
 }
 
 #[test]

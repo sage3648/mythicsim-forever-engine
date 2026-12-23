@@ -159,6 +159,10 @@ pub(crate) fn apply_item_effect(env: &mut Environment, item: i32) -> Result<bool
             thrash_blade(env);
             return Ok(true);
         }
+        if item == RUMINATION {
+            rumination(env);
+            return Ok(true);
+        }
         return Ok(apply_chance_on_hit_item(env, item));
     }
     Ok(false)
@@ -428,6 +432,7 @@ fn attach_spell_cost(env: &mut Environment, aura: AuraId, percent: f64) {
 /// Whether Forever's rules register a chance on hit for an item the reference has no effect for.
 pub(crate) fn has_chance_on_hit_item(item: i32) -> bool {
     item == THRASH_BLADE
+        || item == RUMINATION
         || chance_on_hit_registrations(item)
             .iter()
             .any(|(kind, cfg)| shared_items::registers(*kind, cfg))
@@ -892,6 +897,80 @@ fn thrash_blade(env: &mut Environment) {
             )
         },
     );
+}
+
+/// Rumination (278218), under Forever's rules: "Misses with Rumination have a 50% chance to strike
+/// again." Its aura (1306682) states a 50% chance and a 6 sec recovery and names no spell; the
+/// client has a weapon strike of its name for each hand ([`RUMINATION_STRIKES`]). What wakes it and
+/// what the strike does are read from 11 public Forever raid reports of 6 Rogues and 5 Warriors,
+/// 9 to 16 December 2026 (wowsims/forever EV-0307):
+///
+/// - Only a white swing that misses strikes again: 578 strikes after 5,270 misses out of recovery,
+///   none after 1,513 dodges, 2 after 487 parries and 6 after 1,942 avoided abilities.
+/// - The recovery is 6 sec: the shortest gap between two strikes is 6,026 ms.
+/// - The strike comes from the hand that missed, and rolls weapon, Windfury Totem and equip procs
+///   as any landed melee hit does. What hears white swings alone (Unbridled Wrath) does not hear it.
+///
+/// Rumination's own hand struck again after 41.9% of its misses (38.7 to 45.1), but the log does
+/// not say which hand missed and that count shares the misses out by weapon speed, so the
+/// client's 50% stays.
+pub(crate) const RUMINATION: i32 = 278218;
+
+/// Rumination's strike with the main hand and with the off hand.
+pub(crate) const RUMINATION_STRIKES: [i32; 2] = [1306683, 1306684];
+
+/// The chance that a miss strikes again, and the recovery after a strike.
+pub(crate) const RUMINATION_CHANCE: f64 = 0.5;
+const RUMINATION_RECOVERY: super::sim::Duration = 6 * SECOND;
+
+fn rumination(env: &mut Environment) {
+    let unit = env.player;
+    let hands = [ProcMask::MELEE_MH_SPECIAL, ProcMask::MELEE_OH_SPECIAL];
+    // The hands that hold it in the request's set or in the item swap's.
+    let held = |sim: &Sim, hand: usize| {
+        let slot = [super::items::slot::MAIN_HAND, super::items::slot::OFF_HAND][hand];
+        sim.character(unit).equipment[slot].id == RUMINATION
+            || sim
+                .item_swap(unit)
+                .is_some_and(|swap| swap.un_equipped[slot].id == RUMINATION)
+    };
+    for (hand, (strike, proc_mask)) in RUMINATION_STRIKES.into_iter().zip(hands).enumerate() {
+        if !held(&env.sim, hand) {
+            continue;
+        }
+        env.sim.get_or_register_spell(
+            unit,
+            SpellConfig {
+                action_id: ActionId::spell(strike),
+                spell_school: school::PHYSICAL,
+                defense_type: DefenseType::Melee,
+                proc_mask,
+                flags: SpellFlag::MELEE_METRICS
+                    | SpellFlag::INCLUDE_TARGET_BONUS_DAMAGE
+                    | SpellFlag::NO_ON_CAST_COMPLETE,
+                damage_multiplier: 1.0,
+                damage_multiplier_additive: 1.0,
+                threat_multiplier: 1.0,
+                bonus_coefficient: 1.0,
+                ..SpellConfig::default()
+            },
+        );
+    }
+    let trigger = env.sim.make_proc_trigger_aura(
+        unit,
+        &ProcTrigger {
+            name: "Rumination".to_string(),
+            action_id: ActionId::item(RUMINATION),
+            callback: CallbackMask::ON_SPELL_HIT_DEALT,
+            proc_mask: ProcMask::MELEE_WHITE_HIT,
+            outcome: HitOutcome::MISS,
+            proc_chance: RUMINATION_CHANCE,
+            icd: RUMINATION_RECOVERY,
+            trigger_immediately: true,
+            ..ProcTrigger::default()
+        },
+    );
+    env.sim.register_item_proc(unit, RUMINATION, trigger);
 }
 
 /// Blackhand's Breadth (13965) under Forever's rules

@@ -46,6 +46,7 @@ mod log;
 pub(crate) mod mana_breakdown;
 pub(crate) mod melee;
 pub(crate) mod metrics;
+mod miss_strikes_again;
 pub(crate) mod movement;
 pub(crate) mod mp5_sources;
 mod oil_of_immolation;
@@ -593,6 +594,8 @@ pub(crate) enum SpellBehavior<S> {
         damage: f64,
         outcome: melee::PhysicalOutcome,
     },
+    /// Rumination's strike with a hand: its weapon damage on the melee special table.
+    StrikeAgain(melee::Hand),
     /// A fixed hit that always lands, as Sulfuras's Immolation casts.
     FixedHit(f64),
     /// Force Reactive Disk's spell: a hit of a literal on the magic table with a crit against
@@ -2100,6 +2103,7 @@ pub(crate) struct Fight<A: Agent> {
     pub(crate) cannon: Option<cannon::Cannon>,
     pub(crate) sulfuras: Option<sulfuras::Sulfuras>,
     pub(crate) blade_of_hanna: Option<blade_of_hanna::BladeOfHanna>,
+    pub(crate) miss_strikes_again: Option<miss_strikes_again::MissStrikesAgain>,
     /// The slows of the attack speed category, by the position of their aura on the target.
     pub(crate) enemy_slows: Vec<(usize, enemy::EnemySlow)>,
     /// Thunderfury's proc, when worn.
@@ -3303,6 +3307,16 @@ impl<A: Agent> Fight<A> {
                                 },
                             )
                         }
+                        Effect::MissStrikesAgain {
+                            main_hand_strike, ..
+                        } if *main_hand_strike == Some(spells.len()) => {
+                            Some(SpellBehavior::StrikeAgain(melee::Hand::Main))
+                        }
+                        Effect::MissStrikesAgain {
+                            off_hand_strike, ..
+                        } if *off_hand_strike == Some(spells.len()) => {
+                            Some(SpellBehavior::StrikeAgain(melee::Hand::Off))
+                        }
                         Effect::ForceReactiveDisk { spell, damage, .. } if *spell == spells.len() => {
                             Some(SpellBehavior::AreaFixedDamage(*damage))
                         }
@@ -4176,6 +4190,12 @@ impl<A: Agent> Fight<A> {
                     AuraBehavior::BladeOfHanna
                 } else if side == Side::Player
                     && effects.iter().any(|effect| {
+                        matches!(effect, Effect::MissStrikesAgain { trigger_aura, .. } if *trigger_aura == exported.label)
+                    })
+                {
+                    AuraBehavior::MissStrikesAgain
+                } else if side == Side::Player
+                    && effects.iter().any(|effect| {
                         matches!(effect, Effect::SulfurasHandOfRagnaros { immolation_aura, .. } if *immolation_aura == exported.label)
                     })
                 {
@@ -4532,6 +4552,7 @@ impl<A: Agent> Fight<A> {
             cannon: None,
             sulfuras: None,
             blade_of_hanna: None,
+            miss_strikes_again: None,
             thunderfury: None,
             enemy_slows: Vec::new(),
             windfury: None,
@@ -5338,6 +5359,7 @@ impl<A: Agent> Fight<A> {
                 Effect::Revelation { .. } => fight.bind_revelation(effect)?,
                 Effect::SulfurasHandOfRagnaros { .. } => fight.bind_sulfuras(effect)?,
                 Effect::BladeOfHanna { .. } => fight.bind_blade_of_hanna(effect)?,
+                Effect::MissStrikesAgain { .. } => fight.bind_miss_strikes_again(effect)?,
                 Effect::Thunderfury { .. } => fight.bind_thunderfury(effect)?,
                 _ => {}
             }
