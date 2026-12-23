@@ -191,6 +191,10 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (6220, 1.55),
     (6904, 1.45),
     (9418, 1.95),
+    // Felstriker, wowsims/forever EV-0136, count of 1 December 2026: 10,971 procs in 743,591
+    // rolling hits of 397 wearers in either hand, 15 November to 1 December, 0.52 (0.51 to 0.53),
+    // 0.50 with the swapped stretches kept. Rogues and Warriors both read 0.52.
+    (12590, 0.5),
     // Demonfork, EV-0228. Count applications and refreshes, never the drain's heals.
     // 31,772 procs on 175,923 eligible hits at 2.8 seconds, rounded to 0.05 PPM.
     (12621, 3.85),
