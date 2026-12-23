@@ -978,16 +978,35 @@
           }
         },
         "condition": {
-          "cmp": {
-            "lhs": {
-              "numberTargets": {}
-            },
-            "op": "OpLe",
-            "rhs": {
-              "const": {
-                "val": "1"
+          "and": {
+            "vals": [
+              {
+                "cmp": {
+                  "lhs": {
+                    "numberTargets": {}
+                  },
+                  "op": "OpLe",
+                  "rhs": {
+                    "const": {
+                      "val": "1"
+                    }
+                  }
+                }
+              },
+              {
+                "cmp": {
+                  "lhs": {
+                    "currentRage": {}
+                  },
+                  "op": "OpLe",
+                  "rhs": {
+                    "const": {
+                      "val": "20"
+                    }
+                  }
+                }
               }
-            }
+            ]
           }
         }
       }
