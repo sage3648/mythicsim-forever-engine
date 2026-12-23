@@ -6,7 +6,7 @@
 //!   cooldown)". The row's 6 is the chance against Orcs, so Fury of Forgewright rolls 3% on the
 //!   targets the sims fight. The reference keeps its 6%.
 //! - Soulforge Armor (the Tier 0.5 Paladin set): (2) +8 All Resistances, (4) Crusader's Wrath, 65
-//!   spell damage and healing for 10 sec on a melee autoattack. Before, its pieces were plain
+//!   spell damage and healing for 10 sec on a melee autoattack or spell cast. Before, its pieces were plain
 //!   items. Since 23 November 2026 the bonuses are the reissued set's (ItemSet 1673): (3) 8 mana
 //!   per 5 sec and (6) 23 spell damage and healing beside those, and nothing at 8 pieces
 //!   (`forever_t05_caster_sets_20261123`).
@@ -149,7 +149,7 @@ fn soulforge_armor_bonuses_apply_from_two_to_six_pieces() {
     );
 }
 
-/// In fights the four piece bonus gains Crusader's Wrath, about three times a minute.
+/// In fights the four piece bonus gains Crusader's Wrath.
 #[test]
 fn four_soulforge_pieces_gain_crusaders_wrath_in_a_fight() {
     let value = prepare(&paladin(&SOULFORGE[..4]), Rules::Forever);

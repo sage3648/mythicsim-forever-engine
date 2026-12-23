@@ -117,6 +117,10 @@ fn a_tanks_healing_needed_fits_the_fights_own_accounts() {
 ///   782.438 lost, 21.124 healed, needs 746.592 since seal hits roll weapon procs (21 December
 ///   2026): the extra rolls change the fight's draws. Recounted both ways from the log printed
 ///   with exact times; its two-decimal times put the 36.64 s stretch from 0.39 s at 746.456.
+///   With the Soulforge cast rolls the same seed takes a different sequence of swings. The
+///   51 losses and six heals give 937.335 lost and 21.124 healed per second over 109.582883 s.
+///   The largest window (42.15 to 103.50 s) loses 64,851.500 net. After the 7,716 health bar
+///   that needs 931.304 HPS at log precision, 931.344 with unrounded event times.
 /// - Feral Bear, 126.6 s, pulls at 7,218 of 9,418 (the form's health is not filled before the
 ///   pull): 871.874 lost, 2.520 healed, needs 878.215, more than it loses on average, because
 ///   its worst stretch outruns the bar.
@@ -149,7 +153,7 @@ fn each_tanks_first_fight_needs_what_the_separate_check_found() {
 // fixture, health lost a second, self healing a second, healing needed a second.
 const FIRST_FIGHTS: [(&str, f64, f64, f64); 3] = [
     (WARRIOR, 661.839, 26.062, 581.985),
-    (PALADIN, 782.438, 21.124, 746.592),
+    (PALADIN, 937.335, 21.124, 931.344),
     (BEAR, 871.874, 2.520, 878.215),
 ];
 

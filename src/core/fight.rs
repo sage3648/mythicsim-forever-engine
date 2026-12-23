@@ -1252,6 +1252,7 @@ pub(crate) struct StatProc {
     pub(crate) aura: AuraRef,
     /// The handler also adds a stack of the aura.
     pub(crate) add_stack: bool,
+    pub(crate) cast_chances: Vec<Option<f64>>,
     /// Only a landed hit that dealt damage rolls it.
     pub(crate) require_damage: bool,
 }
@@ -5566,19 +5567,25 @@ impl<A: Agent> Fight<A> {
                 aura,
                 chances,
                 add_stack,
+                cast_chances,
                 require_damage,
                 ..
             } = effect
             {
-                let mut by_spell = vec![None; fight.spells.len()];
-                for entry in chances {
-                    if let Some(slot) = by_spell.get_mut(entry.spell) {
-                        *slot = Some(entry.chance);
+                let by_spell = |entries: &[crate::contracts::prepared_v2::SpellChance]| {
+                    let mut by_spell = vec![None; fight.spells.len()];
+                    for entry in entries {
+                        if let Some(slot) = by_spell.get_mut(entry.spell) {
+                            *slot = Some(entry.chance);
+                        }
                     }
-                }
+                    by_spell
+                };
+                let (chances, cast_chances) = (by_spell(chances), by_spell(cast_chances));
                 let aura = fight.player_aura(aura)?;
                 fight.stat_procs.push(StatProc {
-                    chances: by_spell,
+                    chances,
+                    cast_chances,
                     rng_label: rng_label.clone(),
                     aura,
                     add_stack: *add_stack,

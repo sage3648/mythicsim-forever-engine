@@ -3778,3 +3778,21 @@ Wrath's share of maximum mana keep the client rows. The post names spells, not
 ranks, and no hotfix row was public when this was written, so check the pushed
 rows (which ranks, and whether any coefficient or cost moved) once they are.
 Reference rules keep the client rows. See `tests/mage_tuning_20261222.rs`.
+
+## Crusader's Wrath (Lightforge 5 and Soulforge 4)
+
+Both sets use trigger 450625 and buff 27499 (+65 spell damage and healing for 10 seconds).
+The client row gives no rate. In public Forever logs from 13 to 17 November 2026 (build
+1.60.1.70938), 12 Paladins had 334 procs in 9,299 landed white swings and 193 in 7,217
+casts. The joint estimate was 0.92 PPM (0.79 to 0.99). Examples include
+[Lightforge](https://forever.warcraftlogs.com/reports/NXMZV9xjvWpB7GtP) and
+[another Lightforge report](https://forever.warcraftlogs.com/reports/JBxW16RqGXMPYH3d).
+A [later Soulforge report](https://forever.warcraftlogs.com/reports/6ZkpCFctgbh1LxK7)
+also shows the buff after isolated seals, Judgements and Consecrations.
+
+Forever uses 0.9 PPM times the weapon's base speed in minutes on each landed white swing.
+Each completed non-attack spell with a positive base mana cost gets a separate roll based
+on its default cast time, at least 1.5 seconds (2.25% for an instant). This rate is an
+estimate. The combined proc count per minute depends on the rotation. Free Swift Judgements,
+Holy Strike and Hammer of Wrath showed no procs in 65, 2,796 and 561 attempts respectively.
+The Go reference retains its original swing-only rule. See `tests/crusaders_wrath.rs`.

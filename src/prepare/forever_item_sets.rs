@@ -470,10 +470,12 @@ fn lightforge_armor_5(env: &mut Environment, aura: AuraId) {
     );
 }
 
-/// Crusader's Wrath (27499), 65 spell damage and healing for 10 sec, from a proc on landed
-/// melee autoattacks at 3 per minute. Lightforge Armor (5) and Soulforge Armor (4) share it; the
-/// client rows of both procs (450625, 27498) have ProcChance 100 and no rate, and the 3 per
-/// minute is the one Lightforge's has always run at.
+/// Estimated from landed white swings and mana casts in Forever combat logs (docs/mechanics.md).
+pub(crate) const CRUSADERS_WRATH_PPM: f64 = 0.9;
+
+/// Lightforge (5) and Soulforge (4) both grant Crusader's Wrath (27499), 65 spell damage and
+/// healing for 10 seconds. The Go reference keeps its 3 PPM on landed white swings alone.
+/// Forever also rolls on completed casts (`export_items::crusaders_wrath_cast_chances`).
 pub(crate) fn crusaders_wrath(
     env: &mut Environment,
     aura: AuraId,
@@ -481,17 +483,24 @@ pub(crate) fn crusaders_wrath(
     trigger_spell: i32,
 ) {
     let unit = env.player;
+    let forever = env.sim.rules == super::sim::Rules::Forever;
+    let ppm = if forever { CRUSADERS_WRATH_PPM } else { 3.0 };
     // Go NewLegacyPPMManager, which an item swap rebuilds for the weapons in the hands.
     let dpm = Rc::new(
         env.sim
-            .new_ppm_manager(unit, 3.0, ProcMask::MELEE_WHITE_HIT)
+            .new_ppm_manager(unit, ppm, ProcMask::MELEE_WHITE_HIT)
             .rebuilt_by_swap(
                 &env.sim,
                 unit,
-                super::item_swap::ManagerChance::Ppm(3.0),
+                super::item_swap::ManagerChance::Ppm(ppm),
                 super::item_swap::ManagerMask::Static(ProcMask::MELEE_WHITE_HIT),
             ),
     );
+    let callback = if forever {
+        CallbackMask(CallbackMask::ON_SPELL_HIT_DEALT.0 | CallbackMask::ON_CAST_COMPLETE.0)
+    } else {
+        CallbackMask::ON_SPELL_HIT_DEALT
+    };
     set_stat_proc(
         env,
         aura,
@@ -501,7 +510,7 @@ pub(crate) fn crusaders_wrath(
             ..trigger(
                 trigger_name,
                 trigger_spell,
-                CallbackMask::ON_SPELL_HIT_DEALT,
+                callback,
                 ProcMask::MELEE_WHITE_HIT,
             )
         },
