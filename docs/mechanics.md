@@ -1703,6 +1703,9 @@ the Go goldens and exporter uses. The departures:
   rules keep and still refuse. Under Forever's rules the use waits for a demon out and doubles its
   damage (`black_book`, `src/classes/warlock/prepare/items.rs`); the armor is read by nothing, as
   nothing swings at the demon.
+- [Precision Arrow (9399)](https://www.wowhead.com/forever/item=9399/precision-arrow) adds
+  11.5 damage per second for a bow or crossbow. Both rules use `PrecisionArrow` (15) in
+  `HunterOptions.Ammo`. Like the Engineering ammunition, it extends the request schema.
 - Forever's Engineering ammo, from the Wowhead Forever tooltips: Swiftfeather Arrow (274387) and
   Swiftstrike Shot (274388), item level 65 and requiring level 60, each "Adds 24.5 damage per
   second". The reference's ammo stops at Miniature Cannon Balls, so the request schema adds them

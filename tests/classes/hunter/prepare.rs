@@ -309,12 +309,10 @@ fn a_pets_spell_hit_is_seventeen_eighths_of_its_masters_ranged_hit() {
     assert!(spell_terms(&go).is_empty());
 }
 
-/// Forever's Engineering ammo, Swiftfeather Arrow (274387) and Swiftstrike Shot (274388), each
-/// "Adds 24.5 damage per second" on its Wowhead Forever tooltip. The ammo's damage per second
-/// times the bow's speed is added to each end of the ranged weapon's damage, under either rule
-/// set, and the reference's ammo keeps its values.
+/// Forever tooltips give Precision Arrow (9399) 11.5 DPS and the Engineering pair (274387
+/// and 274388) 24.5 DPS. Both rules add ammo DPS times bow speed to both damage endpoints.
 #[test]
-fn forevers_engineering_ammo_adds_twenty_four_and_a_half_damage_per_second() {
+fn hunter_ammo_adds_its_damage_per_second_times_weapon_speed() {
     let request = fs::read(
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("fixtures/mage/prepared-v2/production-marksmanship-hunter.request.json"),
@@ -338,6 +336,7 @@ fn forevers_engineering_ammo_adds_twenty_four_and_a_half_damage_per_second() {
     ] {
         let (min, max, speed) = ranged("AmmoNone", rules);
         for (ammo, dps) in [
+            ("PrecisionArrow", 11.5),
             ("SwiftfeatherArrow", 24.5),
             ("SwiftstrikeShot", 24.5),
             ("ThoriumHeadedArrow", 17.5),

@@ -11,12 +11,13 @@ use serde::Deserialize;
 const SCHEMA: &str = include_str!("../../../data/proto-schema.json");
 
 /// Enum values Forever has that the pinned reference schema lacks, each added unless the schema
-/// already holds its name or number (docs/mechanics.md): Forever's Engineering ammo,
-/// Swiftfeather Arrow (274387) and Swiftstrike Shot (274388), and an explicit ally for heals.
-const FOREVER_ENUM_VALUES: [(&str, &str, i32); 3] = [
+/// already holds its name or number (docs/mechanics.md): additional Hunter ammunition
+/// and an explicit ally for heals.
+const FOREVER_ENUM_VALUES: [(&str, &str, i32); 4] = [
     ("proto.UnitReference.Type", "FriendlyPlayer", 1000),
     ("proto.HunterOptions.Ammo", "SwiftfeatherArrow", 13),
     ("proto.HunterOptions.Ammo", "SwiftstrikeShot", 14),
+    ("proto.HunterOptions.Ammo", "PrecisionArrow", 15),
 ];
 
 /// Enums Forever has that the pinned reference schema lacks, with their values, each added unless
