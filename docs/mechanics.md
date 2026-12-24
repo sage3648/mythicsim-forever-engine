@@ -2783,6 +2783,8 @@ the Go goldens and exporter uses. The departures:
     the public Forever dungeon reports listed on 10 December (2,492 reports, 8 wearers after the
     server hotfix of 8 December) 2 of 293 gaps between one wearer's procs were under 10 sec (0.53
     sec on an unnamed unit, and 9.99 sec), against 72 of 224 for a wearer on 6 December.
+    In encounters with AreaTypeSwamp the buff (1324683) grants 4% physical and spell crit,
+    using the second effect (1361617) for the doubled bonus on the Forever set tooltip.
   - Heart of the Primeval (274615), a trinket of item level 40: +18 Frost Resistance and "Use:
     Increases damage and healing done by magical spells and effects by up to 19 for 30 sec. (6
     Min Cooldown)". ItemEffect 234049 uses Heart of the Primeval (1295233) with no cooldowns of
