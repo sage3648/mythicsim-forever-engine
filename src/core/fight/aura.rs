@@ -162,6 +162,8 @@ pub(crate) enum AuraBehavior<K> {
     SulfurasImmolation,
     /// Blade of Hanna's trigger.
     BladeOfHanna,
+    /// Rumination's trigger, on the wearer's missed swings.
+    MissStrikesAgain,
     /// The party Windfury Totem's totem aura, whose exclusive effect holds the trigger.
     WindfuryTotem,
     /// The party Windfury Totem's trigger.
@@ -1499,6 +1501,9 @@ impl<A: Agent> Fight<A> {
                     }
                     AuraBehavior::BladeOfHanna if dealt => {
                         self.blade_of_hanna_callback(spell, result)
+                    }
+                    AuraBehavior::MissStrikesAgain if dealt => {
+                        self.miss_strikes_again_callback(aura, spell, result)
                     }
                     AuraBehavior::SulfurasProc if dealt => {
                         self.sulfuras_callback(aura, spell, result)
