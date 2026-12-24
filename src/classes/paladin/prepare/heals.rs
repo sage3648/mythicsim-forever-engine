@@ -1,5 +1,6 @@
 //! The Paladin's heals: Go `holy_light.go`, `flash_of_light.go` and `lay_on_hands.go`.
 
+use crate::prepare::heals::healing_power_share;
 use crate::prepare::sim::{Sim, UnitId};
 use crate::prepare::spell::{ProcMask, SpellConfig, SpellFlag};
 use crate::prepare::spelldata::Spell as Row;
@@ -28,7 +29,7 @@ impl Paladin {
                 cast: gcd_cast(rank.gcd(), rank.cast_time(), None),
                 damage_multiplier: 1.0,
                 threat_multiplier: 1.0,
-                bonus_coefficient: heal.coeff(),
+                bonus_coefficient: heal.coeff() * healing_power_share(sim.rules, rank),
                 ..SpellConfig::default()
             },
         );
@@ -53,7 +54,7 @@ impl Paladin {
                 cast: gcd_cast(rank.gcd(), rank.cast_time(), None),
                 damage_multiplier: 1.0,
                 threat_multiplier: 1.0,
-                bonus_coefficient: heal.coeff(),
+                bonus_coefficient: heal.coeff() * healing_power_share(sim.rules, rank),
                 ..SpellConfig::default()
             },
         );

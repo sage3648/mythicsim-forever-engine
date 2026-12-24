@@ -132,6 +132,58 @@
       "action": {
         "castSpell": {
           "spellId": {
+            "spellId": 10622
+          },
+          "target": {
+            "type": "Self"
+          }
+        },
+        "condition": {
+          "and": {
+            "vals": [
+              {
+                "cmp": {
+                  "lhs": {
+                    "math": {
+                      "lhs": {
+                        "currentTime": {}
+                      },
+                      "op": "OpAdd",
+                      "rhs": {
+                        "remainingTime": {}
+                      }
+                    }
+                  },
+                  "op": "OpGt",
+                  "rhs": {
+                    "const": {
+                      "val": "150s"
+                    }
+                  }
+                }
+              },
+              {
+                "cmp": {
+                  "lhs": {
+                    "currentManaPercent": {}
+                  },
+                  "op": "OpLt",
+                  "rhs": {
+                    "const": {
+                      "val": "50%"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "action": {
+        "castSpell": {
+          "spellId": {
             "spellId": 10623
           },
           "target": {
