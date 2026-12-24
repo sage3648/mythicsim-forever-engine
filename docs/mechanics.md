@@ -2807,15 +2807,15 @@ the Go goldens and exporter uses. The departures:
     in a day, and a Zealot Plate tank with a mana bar with "item 274651 has an effect not
     prepared yet (mana when struck on a character the target attacks)".
     - Krol'dok Battlegear (4), Krol'dok Resolve (1324298, SpellAuraOptions 248630: ProcChance 100,
-      ProcTypeMask 680, no recovery), casts 1324296, a Heal of 18 with a variance of 0.5 (13.5 to
-      22.5, the tooltip's 14 to 23). Every block heals the wearer, through a heal spell that can
-      crit. The second effect (a Dummy of 44) is the doubling in Strongholds and Cities, which no
-      fight is in. The pinned store files the row's chance as stated by no one (ProcChanceSource
-      3), so preparation states a chance of 1.
+      ProcTypeMask 680), casts 1324296 on a block, at most once a second since the November
+      hotfix. The heal can crit. It rolls 18 with a variance of 0.5 outside Strongholds and
+      Cities. In that area it uses the second effect (1361113), a flat 44 before modifiers.
+      [EV-0160](https://github.com/wowsims/forever/issues/964#issuecomment-6921649624) covers
+      both bonuses, including hits fully absorbed by a block.
     - Krol'dok Battlegear (5), Ogre Dominance (1324309, SpellAuraOptions 248632: ProcChance 100,
       ProcCategoryRecovery 3000), applies 1324308: +1 Stamina (Mod Stat, Misc 2) for 30 sec
       (SpellMisc 869924, DurationIndex 9), up to 20 stacks (CumulativeAura 20). Every landed
-      hit taken that deals damage, at most once in 3 sec, refreshes the buff and adds a stack a
+      hit taken, at most once in 3 sec, refreshes the buff and adds a stack a
       spell batch window later. The buff's two other effects, a Mod Scale of 0.5 and a Mod
       Transform at 20 stacks that triggers 1324682, change the model and no stat. The stacks are
       a stat aura of five bits in the combinations the runtime reads, and the Health they move is

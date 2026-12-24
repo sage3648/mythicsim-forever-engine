@@ -250,8 +250,49 @@ fn four_kroldok_pieces_heal_on_a_block_once_a_second() {
     assert_eq!(total(&plain, KROLDOK_RESOLVE_HEAL, "healing"), 0.0);
 }
 
-/// (5) Each landed hit taken that deals damage, at most once in 3 sec, adds a stack of +1 Stamina
-/// for 30 sec, up to 20.
+/// Spell 1324296 effect 2 supplies a fixed heal in Strongholds and Cities (EV-0160).
+#[test]
+fn kroldok_resolve_uses_the_area_heal_only_in_strongholds_and_cities() {
+    let mut request = tank_warrior(&four_kroldok());
+    for (area, average, variance) in [
+        ("AreaTypeCavernous", 18.0, 0.5),
+        ("AreaTypeStrongholdsCities", 44.0, 0.0),
+    ] {
+        request["encounter"]["areaTypes"] = json!([area]);
+        let (prepared, player) = run(&request);
+        let heal = effect_of(&prepared, "spell_data_heal_proc", "Krol'dok Battlegear 4P");
+        assert_eq!(heal["average"], average, "{area}");
+        assert_eq!(heal["variance"], variance, "{area}");
+        let hits = total(&player, KROLDOK_RESOLVE_HEAL, "hits")
+            + total(&player, KROLDOK_RESOLVE_HEAL, "crits");
+        assert!(hits > 0.0 && hits <= player["blocksTaken"].as_f64().unwrap());
+        let per_hit = total(&player, KROLDOK_RESOLVE_HEAL, "healing") / hits;
+        assert_eq!(per_hit >= 44.0 - 1e-6, variance == 0.0, "{area}: {per_hit}");
+    }
+}
+
+#[test]
+fn kroldok_full_blocks_can_stack_ogre_dominance() {
+    // Give every swing time to clear the 3 s cooldown. A block absorbs the whole hit.
+    let mut request = tank_warrior(&five_kroldok());
+    let target = &mut request["encounter"]["targets"][0];
+    target["minBaseDamage"] = json!(1.0);
+    target["damageSpread"] = json!(0.0);
+    target["swingSpeed"] = json!(3.5);
+    target["canCrush"] = json!(false);
+    let (_, player) = run(&request);
+    let blocks = player["blocksTaken"].as_f64().unwrap();
+    let iterations = request["simOptions"]["iterations"].as_f64().unwrap();
+    let buff = aura_metrics(&player, OGRE_DOMINANCE_BUFF).unwrap();
+    let procs = buff["procsAvg"].as_f64().unwrap() * iterations;
+    assert!(
+        blocks > 0.0 && procs >= blocks,
+        "{procs} procs, {blocks} blocks"
+    );
+}
+
+/// (5) Each landed hit taken, including a full block, adds a stack of +1 Stamina
+/// for 30 sec, up to 20, at most once in 3 sec.
 #[test]
 fn five_kroldok_pieces_stack_stamina_when_struck() {
     let (prepared, player) = run(&tank_warrior(&five_kroldok()));
@@ -265,7 +306,7 @@ fn five_kroldok_pieces_stack_stamina_when_struck() {
     assert_eq!(proc["add_stack"], true);
     assert_eq!(proc["proc_chance"], 1.0);
     assert_eq!(proc["landed_only"], true);
-    assert_eq!(proc["require_damage"], true);
+    assert_eq!(proc["require_damage"], false);
 
     let auras = prepared["player"]["auras"].as_array().unwrap();
     let trigger = auras
