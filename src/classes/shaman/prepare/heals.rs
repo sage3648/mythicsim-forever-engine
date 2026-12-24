@@ -18,7 +18,6 @@ use crate::prepare::heals::{
     apply_heal_talent, register_heal, register_totem_heal, talent_rank, HealShape,
 };
 use crate::prepare::hotfix_113554;
-use crate::prepare::levels::character_level;
 use crate::prepare::sim::{Rules, Sim, UnitId};
 use crate::prepare::spell::SpellFlag;
 use crate::prepare::spell_mod::{SpellModConfig, SpellModType};
@@ -84,8 +83,7 @@ impl Shaman {
                 }
                 // The healing power contribution falls off after 17 levels.
                 // Chain Heal applies its jump multipliers to this reduced amount.
-                let levels_above = character_level() - i32::from(row.spell_level);
-                let share = (1.0 - 0.05 * f64::from(levels_above - 17)).clamp(0.1, 1.0);
+                let share = crate::prepare::heals::healing_power_share(sim.rules, row);
                 sim.spell_mut(rank.spell).bonus_coefficient *= share;
             }
             ranks.push(rank);

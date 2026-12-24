@@ -294,14 +294,16 @@ the Go goldens and exporter uses. The departures:
   Druids gained Insight within 50 ms of 209 of 707 Rejuvenations, 6 of 30 Wild Growths,
   0 of 64 Swiftmends and 0 of 807 Blooms. Counted only events at least 45 seconds after
   a previous gain, excluding another cast or a different direct heal within 50 ms.
-- Overhealing, from Forever's level 30 beta logs on foreverlogs.gg (1 to 24 October 2026, 74
+- Level 60 raid overhealing outside Onyxia uses [eleven estimates from December
+  kills](healing-2026-12-24.md). Each spell uses one estimate across its ranks.
+  Onyxia keeps its own windows and its previous fallbacks.
+- Fallback overhealing, from Forever's level 30 beta logs on foreverlogs.gg (1 to 24 October 2026, 74
   public reports): a healer sim counts each heal less the share real Holy and Discipline
   Priests, Holy Paladins and Restoration Druids and Shamans overhealed of it, such as Flash Heal
   1%, Holy Light 10%, Renew 16%, Prayer of Healing 23% and Healing Stream Totem 63%. Heals the
   logs do not hold yet (Greater Heal, Chain Heal, Prayer of Mending and the other heals above
   level 30) take the pooled share of their kind: 5.4% on one player at once, 16.7% over time,
-  24.6% on a group. Shields keep their whole absorb. The shares are dungeon play at level 30 and
-  will move with level 60 raids. The reference, like Go, counts every heal in full. The prepared
+  24.6% on a group. Shields keep their whole absorb. The reference, like Go, counts every heal in full. The prepared
   player carries `overheal`, and each heal's overhealing is reported beside its healing
   (`src/prepare/overheal.rs`, `validation/2026-10-24-healer-overheal.json`).
 - For level 60 Holy Priests on Onyxia (10184), rank 7 Flash Heal (10917) uses 49%
@@ -1392,7 +1394,9 @@ the Go goldens and exporter uses. The departures:
   level 60), added to the heal's base amount before healing power. The sim heals "a player who
   needs it". By default a heal reaches the tank with the tank's share of the party's hits under
   `prepare::party_damage` (5 in 9, `party_damage::tank_share`, carried as the effect's
-  `holder_share`). Level 60 Holy Paladins on Onyxia use the raid estimate below.
+  `holder_share`). Level 60 Holy Paladins use the [raid estimate](healing-2026-12-24.md)
+  of two in five across encounters. Holy Light and Flash of Light also use the
+  rank penalty on healing power, leaving the base roll and flat bonuses intact.
   The rest reach players without the Oath, get no bonus and, for Holy Shock,
   keep Boundless Light's crit, which the aura takes off the tank's. A rotation casts it on the
   player (`castFriendlySpell` before the pull, `castSpell` in the list) and again before it ends.
@@ -3457,8 +3461,9 @@ of Holy Alacrity consume their haste effects on a Holy Light cast.
 For level 60 Holy Paladins with Onyxia (10184) as the first target, the
 model sends two in five eligible heals to the Oath holder while the aura
 is active. This assignment estimate applies to Flash of Light, Holy Light
-and Holy Shock. Other encounters keep the party damage estimate of five
-in nine. The spell bonuses and Boundless Light rules are unchanged.
+and Holy Shock. The [December 24 comparison](healing-2026-12-24.md)
+extends the estimate to other level 60 Holy Paladin encounters.
+The spell bonuses and Boundless Light rules are unchanged.
 
 In the opening 300 seconds of nine December 16 Warcraft Logs kills, 12
 Paladins had at least five noncritical rank 6 Flash of Light heals (19943)

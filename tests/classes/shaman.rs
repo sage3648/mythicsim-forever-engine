@@ -23,16 +23,16 @@ fn onyxia_uses_opening_and_later_overhealing_only_for_measured_shaman_ranks() {
         let rules = &prepared.player.overheal;
         let rule = |id| rules.iter().find(|row| row.spell_id == id).unwrap();
         for (id, usual, early, late) in [
-            (1_239_243, 0.1671, 0.62, 0.61),
+            (1_239_243, 0.33, 0.62, 0.61),
             (10623, 0.2458, 0.63, 0.31),
             (10622, 0.2458, 0.67, 0.42),
             (1064, 0.2458, 0.53, 0.46),
             (10468, 0.0608, 0.53, 0.22),
             (10466, 0.0608, 0.53, 0.20),
-            (10396, 0.0544, 0.43, 0.35),
-            (10395, 0.0544, 0.70, 0.36),
-            (8005, 0.0544, 0.66, 0.45),
-            (959, 0.0544, 0.60, 0.54),
+            (10396, 0.20, 0.43, 0.35),
+            (10395, 0.20, 0.70, 0.36),
+            (8005, 0.20, 0.66, 0.45),
+            (959, 0.20, 0.60, 0.54),
         ] {
             let row = rule(id);
             if boss == 10184 {
@@ -46,9 +46,9 @@ fn onyxia_uses_opening_and_later_overhealing_only_for_measured_shaman_ranks() {
             }
         }
         for (id, usual) in [
-            (1_239_242, 0.1671),
+            (1_239_242, if boss == 10184 { 0.1671 } else { 0.33 }),
             (10467, 0.0608),
-            (25357, 0.0544),
+            (25357, if boss == 10184 { 0.0544 } else { 0.20 }),
             (10463, 0.6346),
         ] {
             assert!(rule(id).opening.is_none());
