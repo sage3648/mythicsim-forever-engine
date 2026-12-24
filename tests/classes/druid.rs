@@ -24,7 +24,7 @@ fn onyxia_overhealing_is_specific_to_the_measured_druid_ranks() {
     ))
     .unwrap();
     for (boss, rejuvenation, regrowth, growth) in
-        [(213336, 0.1776, 0.1115, 0.2458), (10184, 0.61, 0.52, 0.63)]
+        [(213336, 0.35, 0.30, 0.35), (10184, 0.61, 0.52, 0.63)]
     {
         request["encounter"]["targets"][0]["id"] = json!(boss);
         let prepared =
@@ -44,7 +44,7 @@ fn onyxia_overhealing_is_specific_to_the_measured_druid_ranks() {
             (9889, 0.0542),
             (25297, 0.0542),
             (774, rejuvenation),
-            (1058, 0.1776),
+            (1058, if boss == 10184 { 0.1776 } else { rejuvenation }),
             (1430, rejuvenation),
             (2090, rejuvenation),
             (2091, rejuvenation),
@@ -53,10 +53,10 @@ fn onyxia_overhealing_is_specific_to_the_measured_druid_ranks() {
             (9839, rejuvenation),
             (9840, rejuvenation),
             (9841, rejuvenation),
-            (25299, 0.1776),
-            (8936, 0.1115),
-            (8938, 0.1115),
-            (8939, 0.1115),
+            (25299, if boss == 10184 { 0.1776 } else { rejuvenation }),
+            (8936, if boss == 10184 { 0.1115 } else { regrowth }),
+            (8938, if boss == 10184 { 0.1115 } else { regrowth }),
+            (8939, if boss == 10184 { 0.1115 } else { regrowth }),
             (8940, regrowth),
             (8941, regrowth),
             (9750, regrowth),
@@ -64,7 +64,7 @@ fn onyxia_overhealing_is_specific_to_the_measured_druid_ranks() {
             (9857, regrowth),
             (9858, regrowth),
             (18562, if boss == 10184 { 0.11 } else { 0.016 }),
-            (1328622, if boss == 10184 { 0.80 } else { 0.0537 }),
+            (1328622, if boss == 10184 { 0.80 } else { 0.62 }),
             (408_120, growth),
             (1_238_214, growth),
             (1_238_215, growth),

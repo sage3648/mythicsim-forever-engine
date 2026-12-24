@@ -242,14 +242,20 @@ fn genesis_reaches_wild_growth_and_swiftmend() {
 }
 
 #[test]
-fn onyxia_changes_only_the_oath_holder_share() {
+fn level_sixty_raids_use_the_same_oath_holder_share_as_onyxia() {
+    let low = fixture("fixtures/levels/holy-paladin-L30.request.json");
+    let low = prepared(&low, Rules::Forever);
+    let share = effect(&low, "oath_of_light")["holder_share"]
+        .as_f64()
+        .unwrap();
+    assert!((share - 5.0 / 9.0).abs() < 1e-12);
     let mut request = fixture("fixtures/healers/holy-paladin.request.json");
     let ordinary = prepared(&request, Rules::Forever);
-    let mut expected = effect(&ordinary, "oath_of_light").clone();
-    expected["holder_share"] = json!(0.4);
+    let expected = effect(&ordinary, "oath_of_light");
+    assert_eq!(expected["holder_share"], json!(0.4));
     request["encounter"]["targets"][0]["id"] = json!(10184);
     let onyxia = prepared(&request, Rules::Forever);
-    assert_eq!(effect(&onyxia, "oath_of_light"), &expected);
+    assert_eq!(effect(&onyxia, "oath_of_light"), expected);
     // Compare with identical Onyxia overheal and rotation.
     let mut control = onyxia.clone();
     let effects = control["effects"].as_array_mut().unwrap();
@@ -257,22 +263,19 @@ fn onyxia_changes_only_the_oath_holder_share() {
         .iter_mut()
         .find(|e| e["kind"] == "oath_of_light")
         .unwrap();
-    *oath = effect(&ordinary, "oath_of_light").clone();
+    oath["holder_share"] = json!(5.0 / 9.0);
     assert!(healing_a_cast(&onyxia, HOLY_LIGHT) < healing_a_cast(&control, HOLY_LIGHT));
 }
 
 /// Oath of Light (1328548, push 113554), once cast on the heal target (the tank): while the aura
-/// is up a Holy Light, Flash of Light or Holy Shock heal reaches the tank with the tank's share of
-/// the party's hits, 5 in 9 of them, and only those carry the flat bonus; the other heals are
-/// plain, and a Holy Shock heal on them has Boundless Light's crit back. The share is derived from
-/// the party damage's hit rates. The Oath's cast, mana and bonuses are `tests/healers.rs`'s.
+/// is up, two in five heals reach the holder in level 60 raids. Only those carry the flat bonus.
+/// A Holy Shock heal on other players has Boundless Light's crit back.
 #[test]
 fn oath_of_light_bonuses_the_tanks_share_of_heals() {
     let request = fixture("fixtures/healers/holy-paladin.request.json");
     let prepared = prepared(&request, Rules::Forever);
     let oath = effect(&prepared, "oath_of_light");
-    // The tank is hit 1.0 a second and the other four 0.2 each.
-    assert!((oath["holder_share"].as_f64().unwrap() - 1.0 / 1.8).abs() < 1e-12);
+    assert_eq!(oath["holder_share"], json!(0.4));
     // December 15 leaves Holy Light unchanged.
     assert_eq!(oath["holy_light"], 600.0);
     assert_eq!(oath["flash_of_light"], 350.0);
@@ -291,7 +294,7 @@ fn oath_of_light_bonuses_the_tanks_share_of_heals() {
         .retain(|line| line["action"]["castSpell"]["spellId"]["spellId"] != 1328548);
     let bare = healing_a_cast(&self::prepared(&bare_request, Rules::Forever), HOLY_LIGHT);
     let gain = swore / bare;
-    // 1.23 on the bonuses of push 114623 (between 1.08 and 1.18 on the 400 before).
+    // On the raid estimate, two casts in five get the 600 bonus.
     assert!((1.15..1.30).contains(&gain), "Holy Light gain {gain}");
 }
 

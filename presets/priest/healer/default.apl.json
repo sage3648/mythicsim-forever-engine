@@ -91,6 +91,58 @@
       "action": {
         "castSpell": {
           "spellId": {
+            "spellId": 10963
+          },
+          "target": {
+            "type": "Self"
+          }
+        },
+        "condition": {
+          "and": {
+            "vals": [
+              {
+                "cmp": {
+                  "lhs": {
+                    "math": {
+                      "lhs": {
+                        "currentTime": {}
+                      },
+                      "op": "OpAdd",
+                      "rhs": {
+                        "remainingTime": {}
+                      }
+                    }
+                  },
+                  "op": "OpGt",
+                  "rhs": {
+                    "const": {
+                      "val": "150s"
+                    }
+                  }
+                }
+              },
+              {
+                "cmp": {
+                  "lhs": {
+                    "currentManaPercent": {}
+                  },
+                  "op": "OpLt",
+                  "rhs": {
+                    "const": {
+                      "val": "35%"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "action": {
+        "castSpell": {
+          "spellId": {
             "spellId": 25314
           },
           "target": {

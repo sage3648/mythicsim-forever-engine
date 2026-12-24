@@ -1314,8 +1314,13 @@ pub(crate) fn export_state(
             .unwrap_or_default();
         let boss = if unit.level == 60 { boss } else { 0 };
         let demand = super::overheal::onyxia_druid_demand(encounter, &player_message, boss)?;
-        let overheal =
-            super::overheal::export(&player_message, &prepared["player"]["spells"], boss, demand);
+        let overheal = super::overheal::export(
+            &player_message,
+            &prepared["player"]["spells"],
+            unit.level,
+            boss,
+            demand,
+        );
         if !overheal.is_empty() {
             prepared["player"]["overheal"] = Value::Array(overheal);
         }
