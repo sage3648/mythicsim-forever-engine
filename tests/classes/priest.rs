@@ -26,7 +26,7 @@ fn onyxia_flash_heal_is_specific_to_holy_and_rank_seven() {
         assert!(heal.opening.is_none());
         assert_eq!(heal.fraction, 0.0102);
     };
-    ordinary(&prepare(&request), 10917);
+    assert_eq!(share(&prepare(&request), 10917).fraction, 0.11);
     request["encounter"]["targets"][0]["id"] = json!(10184);
     let holy = prepare(&request);
     check_prepared(&holy).unwrap();
@@ -84,7 +84,15 @@ fn onyxia_renew_only_changes_rank_nine_ticks_before_two_minutes_for_holy() {
         assert_eq!(share.fraction, 0.1606);
         assert!(share.opening.is_none());
     };
-    ordinary(&prepare(&request), 10929);
+    let raid = prepare(&request);
+    let renew = raid
+        .player
+        .overheal
+        .iter()
+        .find(|s| s.spell_id == 10929)
+        .unwrap();
+    assert_eq!(renew.fraction, 0.39);
+    assert!(renew.opening.is_none());
     request["encounter"]["targets"][0]["id"] = json!(10184);
     request["encounter"]["duration"] = json!(145);
     request["encounter"]["durationVariation"] = json!(0);

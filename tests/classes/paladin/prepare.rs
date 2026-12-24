@@ -10,6 +10,8 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
+mod healing_ranks;
+
 #[derive(Deserialize)]
 struct Golden {
     case: String,

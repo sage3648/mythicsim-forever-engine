@@ -13,8 +13,8 @@
 //! MythicSim's healer model heals the player itself as a stand-in for a player who needs it, so
 //! the aura lives on the player: a rotation casts the Oath on the heal target (`Self`), meaning
 //! the tank. While it is up, a Holy Light, Flash of Light or Holy Shock heal reaches the tank
-//! with the tank's share of the party's hits (5 in 9) by default. Level 60 Holy Paladins on
-//! Onyxia use the observed share of Flash of Light heals reaching the holder (2 in 5).
+//! with the tank's share of the party's hits (5 in 9) by default. Level 60 Holy Paladins
+//! use the raid estimate of Flash of Light heals reaching the holder (2 in 5).
 //! That share carries the bonus, and the rest reach players without the Oath, where Boundless
 //! Light's crit holds. A cast on any other unit swears the Oath on an ally the sim does not
 //! model: it takes the global cooldown, replaces the Oath on the player and bonuses
@@ -22,7 +22,6 @@
 
 use serde_json::{json, Value};
 
-use crate::prepare::env::Environment;
 use crate::prepare::levels::character_level;
 use crate::prepare::sim::{AuraConfig, Sim, UnitId};
 use crate::prepare::spell::SpellConfig;
@@ -68,7 +67,7 @@ impl Paladin {
 
     /// The `oath_of_light` effect: the spell, its aura, the three bonuses read at level 60 off the
     /// row's points per level, and the Holy Shock crit Boundless Light gives without the Oath.
-    pub(super) fn oath_of_light_effect(&self, env: &Environment, label: &str) -> Option<Value> {
+    pub(super) fn oath_of_light_effect(&self, label: &str) -> Option<Value> {
         if self.new_talent("oath_of_light") == 0 {
             return None;
         }
@@ -76,15 +75,8 @@ impl Paladin {
         let bonus = |n| row.effect_n(n).average(character_level());
         let boundless = self.new_talent("boundless_light");
         // A raid assignment spreads heals across more allies than the five-player
-        // damage model assumes. See the Onyxia sample in docs/mechanics.md.
-        let holder_share = if self.healer
-            && character_level() == 60
-            && env.request.message("encounter").is_some_and(|encounter| {
-                encounter
-                    .messages("targets")
-                    .first()
-                    .is_some_and(|target| target.i32("id") == 10184)
-            }) {
+        // damage model assumes. See the raid samples in docs/mechanics.md.
+        let holder_share = if self.healer && character_level() == 60 {
             2.0 / 5.0
         } else {
             crate::prepare::party_damage::tank_share()

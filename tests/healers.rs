@@ -181,8 +181,8 @@ fn holy_priest_heals_as_its_rows_state() {
             "{SpellID: 10901} Shield for 1144.680.",
             // Renew rank 9 (10929; rank 10, 25315, is an Ahn'Qiraj 20 book rank that Forever's
             // rules leave out): 134 + 0.2 x 259 = 185.8 a tick, then 1.10 x 1.15 x 1.05,
-            // 246.789, of which Renew's 16.06% is overhealing.
-            "{SpellID: 10929} tick Hit for 207.155 healing, 39.634 overhealing.",
+            // 246.789, of which Renew's 39% is overhealing.
+            "{SpellID: 10929} tick Hit for 150.541 healing, 96.248 overhealing.",
         ],
     );
     // Under Forever's rules a charge heals only when the player holding it is hit
@@ -216,13 +216,13 @@ fn restoration_druid_heals_as_its_rows_state() {
             // Wild Growth rank 3 (1238215), middle tick: 97 + 0.066 x 335 = 119.11 (0.066 since hotfix
             // push 113718, tests/hotfix_113718.rs), then 1.10 x 1.10 (Gift of Nature, and Genesis
             // 5/5 at 2% a rank, whose first effect names Wild Growth), on each of five players,
-            // 144.123, of which a group heal's 24.58% is overhealing.
-            "{SpellID: 1238215} tick Hit for 108.698 healing, 35.425 overhealing.",
+            // 144.123, of which Wild Growth's 35% is overhealing.
+            "{SpellID: 1238215} tick Hit for 93.680 healing, 50.443 overhealing.",
             // Rejuvenation rank 10 (9841; rank 11, 25299, is an Ahn'Qiraj 20 book rank that
             // Forever's rules leave out): 161 + 0.2 x 335 = 228 a tick, then 1.10 x 1.15 x 1.10
             // (Genesis 5/5 at 2% a rank since hotfix push 113531), 317.262, of which
-            // Rejuvenation's 17.76% is overhealing.
-            "{SpellID: 9841} tick Hit for 260.916 healing, 56.346 overhealing.",
+            // Rejuvenation's 35% is overhealing.
+            "{SpellID: 9841} tick Hit for 206.220 healing, 111.042 overhealing.",
             // Swiftmend uses that Rejuvenation's five ticks with Nature's Splendor, 1586.3,
             // including Gift of Nature and Genesis in the periodic snapshot.
             "{SpellID: 18562} [DEBUG] HealingPower: 335.0, BaseHealing:1586.3, AfterCasterMods:1586.3",
@@ -309,7 +309,7 @@ fn bloom_heals_the_druids_spirit_when_a_heal_over_time_ends() {
     let overhealing = action_total(&with, 1328622, "overhealing");
     let spirit = 306.0; // The equipped and buffed fixture's Spirit.
     assert!((healing + overhealing - (hits + 1.5 * crits) * spirit).abs() < 1e-6);
-    assert!((overhealing / (healing + overhealing) - 0.0537).abs() < 1e-9);
+    assert!((overhealing / (healing + overhealing) - 0.62).abs() < 1e-9);
 }
 
 #[test]
@@ -578,6 +578,105 @@ fn restoration_shaman_heals_as_its_rows_state() {
     golden("restoration-shaman", &result);
 }
 
+#[test]
+fn raid_estimates_cover_only_supported_spells_and_keep_ranks_together() {
+    let study: Value = serde_json::from_slice(include_bytes!(
+        "../validation/2026-12-24-healer-overheal.json"
+    ))
+    .unwrap();
+    let mut measured = 0;
+    for (name, checks) in [
+        (
+            "holy-priest",
+            &[
+                ("Flash Heal", 2061, 10917),
+                ("Holy Binding", 1328570, 1328570),
+                ("Renew", 139, 10929),
+                ("Prayer of Mending", 401859, 1240827),
+            ][..],
+        ),
+        ("holy-paladin", &[("Flash of Light", 19750, 19943)][..]),
+        (
+            "restoration-shaman",
+            &[("Healing Wave", 331, 10396), ("Riptide", 408521, 1239243)][..],
+        ),
+        (
+            "restoration-druid",
+            &[
+                ("Bloom", 1328622, 1328622),
+                ("Rejuvenation", 774, 9841),
+                ("Regrowth", 8936, 9858),
+                ("Wild Growth", 408120, 1238215),
+            ][..],
+        ),
+    ] {
+        let p = prepare(&forever_request(name), "rust").unwrap();
+        for &(spell, low, high) in checks {
+            let row = study["spells"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|r| r["spell"] == spell)
+                .unwrap();
+            assert_eq!(row["applied"], true);
+            assert!(
+                row["check_old_pp"].as_f64().unwrap() - row["check_candidate_pp"].as_f64().unwrap()
+                    > 1.0
+            );
+            let expected = row["new_pct"].as_f64().unwrap() / 100.0;
+            for id in [low, high] {
+                let rule = p.player.overheal.iter().find(|r| r.spell_id == id).unwrap();
+                assert_eq!(rule.fraction, expected, "{spell} {id}");
+                assert!(rule.opening.is_none());
+            }
+            measured += 1;
+        }
+    }
+    assert_eq!(
+        measured,
+        study["spells"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["applied"] == true)
+            .count()
+    );
+}
+
+#[test]
+fn lower_level_healers_keep_the_level_thirty_estimates() {
+    // The prepared spellbook includes ranks above the caster's level. Check those
+    // too so a level 60 estimate cannot leak into a lower level request.
+    for (spec, ranks) in [
+        (
+            "holy-paladin",
+            [(19750, 0.0699), (19943, 0.0699), (10329, 0.1024)],
+        ),
+        (
+            "holy-priest",
+            [(139, 0.1606), (10929, 0.1606), (10917, 0.0102)],
+        ),
+        (
+            "restoration-druid",
+            [(774, 0.1776), (9841, 0.1776), (9858, 0.1115)],
+        ),
+    ] {
+        let request =
+            fs::read(fixtures().join(format!("../levels/{spec}-L30.request.json"))).unwrap();
+        let prepared = forever_engine::prepare(&request, spec).unwrap();
+        for (id, expected) in ranks {
+            let share = prepared
+                .player
+                .overheal
+                .iter()
+                .find(|x| x.spell_id == id)
+                .unwrap();
+            assert_eq!(share.fraction, expected, "{spec} {id}");
+            assert!(share.opening.is_none());
+        }
+    }
+}
+
 /// Under Forever's rules a healer sim names the overhealing share of each of its heals, and only
 /// what is left counts: the Holy Paladin's Flash of Light, Holy Light and Holy Shock heals lose
 /// their measured shares, so its healing per second falls by each heal's share of its healing.
@@ -629,7 +728,7 @@ fn forever_healer_sims_count_healing_less_overhealing() {
     };
     // Flash of Light rank 6, Holy Light rank 8 (rank 9 is an Ahn'Qiraj 20 book rank) and the Go
     // reference's Holy Shock heal.
-    assert_eq!(share(19943), Some(0.0699));
+    assert_eq!(share(19943), Some(0.30));
     assert_eq!(share(10329), Some(0.1024));
     assert_eq!(share(25903), Some(0.0658));
     // Holy Shock's damage is no heal.
@@ -709,7 +808,7 @@ fn forever_healer_sims_count_healing_less_overhealing() {
             .map(|target| target[key].as_f64().unwrap_or(0.0))
             .sum()
     };
-    for (spell, fraction) in [(19943, 0.0699), (10329, 0.1024), (25903, 0.0658)] {
+    for (spell, fraction) in [(19943, 0.30), (10329, 0.1024), (25903, 0.0658)] {
         let whole = totals(&reference, spell, "healing");
         let healing = totals(&forever, spell, "healing");
         let overhealing = totals(&forever, spell, "overhealing");
@@ -790,11 +889,11 @@ fn forever_heal_ticks_crit_as_their_rows_state() {
         assert!(totals(&forever, spell, "critTicks") > 0.0, "{spell}");
     }
     // A crit tick heals 1.5 times the 317.262 a tick of Rejuvenation rank 10 heals (above),
-    // 475.893, of which Rejuvenation's 17.76% is overhealing.
+    // 475.893, of which Rejuvenation's 35% is overhealing.
     logs(
         "restoration-druid",
         &forever,
-        &["{SpellID: 9841} tick Crit for 391.374 healing, 84.519 overhealing."],
+        &["{SpellID: 9841} tick Crit for 309.330 healing, 166.563 overhealing."],
     );
 }
 
@@ -1363,8 +1462,8 @@ fn base_healing(result: &Value, spell: i64) -> Vec<f64> {
 /// seconds are left. The Oath adds its flat bonus to the heal's base amount, before healing power
 /// (the Greater Blessing of Light's 400 and 115 were the same numbers): Holy Light 600, Flash of
 /// Light 350 and Holy Shock 600 at level 60 after December 15. While the
-/// Oath is up a heal reaches its holder, the tank, with the tank's share of the party's hits
-/// (`party_damage::tank_share`, 5 in 9), and only those heals carry the bonus: the rest are a
+/// Oath is up a heal reaches its holder, the tank, with the level 60 raid share
+/// (2 in 5), and only those heals carry the bonus: the rest are a
 /// plain roll.
 #[test]
 fn holy_paladin_oath_of_light_adds_its_bonus_to_the_three_heals() {
@@ -1448,8 +1547,8 @@ fn holy_paladin_oath_of_light_adds_its_bonus_to_the_three_heals() {
 }
 
 /// Boundless Light's Holy Shock heal crit holds only on an ally without the Oath: while the
-/// paladin's Oath is up, the Holy Shock heals that reach the tank (5 in 9 of them) lose its 30
-/// points of crit and the rest keep it, so the heal crits about 17 points less often. The Oath's
+/// paladin's Oath is up, the Holy Shock heals that reach the tank (2 in 5 of them) lose its 30
+/// points of crit and the rest keep it, so the heal crits about 12 points less often. The Oath's
 /// bonuses on the tank's heals outweigh that lost crit and its mana, so healing per second rises.
 #[test]
 fn oath_of_light_takes_boundless_lights_crit_off_the_holy_shock_heal() {
@@ -1465,7 +1564,7 @@ fn oath_of_light_takes_boundless_lights_crit_off_the_holy_shock_heal() {
     };
     let (with, without) = (crit_share(&sworn), crit_share(&bare));
     assert!(
-        (0.12..=0.22).contains(&(without - with)),
+        (0.07..=0.17).contains(&(without - with)),
         "Holy Shock crits {with} with the Oath, {without} without"
     );
     let hps = |result: &Value| player(result)["hps"]["avg"].as_f64().unwrap();

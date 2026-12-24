@@ -27,6 +27,16 @@ use crate::prepare::levels::character_level;
 use crate::prepare::sim::AuraConfig;
 use crate::prepare::stats::Stat;
 
+/// Share of bonus healing kept by a downranked heal. Apply only to spell
+/// families that use the level penalty. Base rolls and flat bonuses stay intact.
+pub(crate) fn healing_power_share(rules: Rules, rank: &Row) -> f64 {
+    if rules != Rules::Forever {
+        return 1.0;
+    }
+    let levels_above = character_level() - i32::from(rank.spell_level);
+    (1.0 - 0.05 * f64::from(levels_above - 17)).clamp(0.1, 1.0)
+}
+
 /// What a heal rank does, beside what its row states.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct HealShape {

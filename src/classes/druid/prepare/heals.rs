@@ -90,8 +90,7 @@ impl Druid {
                     {
                         // In Forever logs, these heals keep full healing power through 17
                         // levels above the rank, then lose 5% per level down to a 10% floor.
-                        let levels_above = character_level() - i32::from(row.spell_level);
-                        let share = (1.0 - 0.05 * f64::from(levels_above - 17)).clamp(0.1, 1.0);
+                        let share = crate::prepare::heals::healing_power_share(sim.rules, row);
                         sim.spell_mut(rank.spell).bonus_coefficient *= share;
                         if mask != masks::HEALING_TOUCH {
                             let hot = sim.spell(rank.spell).aoe_dot.expect("registered Druid HoT");
