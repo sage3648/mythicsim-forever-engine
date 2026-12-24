@@ -275,6 +275,8 @@ pub(crate) struct Unit {
     pub reaction_time: Duration,
     pub channel_clip_delay: Duration,
     pub start_distance_from_target: f64,
+    /// The percent of the maximum mana every fight starts without (`Player.missing_mana_percent`).
+    pub missing_mana_percent: f64,
     pub distance_from_target: f64,
     pub enabled: bool,
     /// Go `Unit.ShapeshiftForm`: the client form the unit is in, 0 for none. Only a Shadow
@@ -354,6 +356,7 @@ impl Unit {
             reaction_time: 0,
             channel_clip_delay: 0,
             start_distance_from_target: 0.0,
+            missing_mana_percent: 0.0,
             distance_from_target: 0.0,
             enabled: false,
             shapeshift_form: 0,

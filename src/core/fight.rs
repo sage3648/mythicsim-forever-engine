@@ -1115,7 +1115,7 @@ impl Player {
     pub(crate) fn initial(config: &Config) -> Self {
         Player {
             powers: config.powers,
-            mana: config.max_mana,
+            mana: config.starting_mana,
             health: config.max_health,
             spell_cost_percent_modifier: config.initial.spell_cost_percent_modifier,
             threat_multiplier: config.threat_multiplier,
@@ -1420,6 +1420,8 @@ pub(crate) struct Config {
     pub(crate) cast_speed: f64,
     pub(crate) spell_haste_rating: f64,
     pub(crate) max_mana: f64,
+    /// The mana a fight starts with: the maximum, less what the request asks to be missing.
+    pub(crate) starting_mana: f64,
     pub(crate) max_health: f64,
     pub(crate) teardown_max_mana: f64,
     pub(crate) spirit_regen_per_second: f64,
@@ -2542,6 +2544,7 @@ pub(crate) fn unit_config(prepared: &PreparedV2, unit: &UnitSource) -> Result<Co
         cast_speed: unit.cast_speed,
         spell_haste_rating: stat(unit.stats, "SpellHasteRating")?,
         max_mana: unit.max_mana,
+        starting_mana: unit.max_mana,
         max_health: stat(unit.stats, "Health")?,
         teardown_max_mana: unit.teardown_max,
         spirit_regen_per_second: unit.spirit_regen_per_second,
@@ -2639,7 +2642,7 @@ impl<A: Agent> Fight<A> {
     ) -> Result<Self, BuildError> {
         let player = &prepared.player;
         let target = &prepared.target;
-        let config = unit_config(
+        let mut config = unit_config(
             prepared,
             &UnitSource {
                 label: &player.label,
@@ -2659,6 +2662,7 @@ impl<A: Agent> Fight<A> {
                 fixed_regen: None,
             },
         )?;
+        config.starting_mana -= config.max_mana * player.mana.missing_at_start;
 
         let mut timer_names: Vec<String> = Vec::new();
         let mut timer = |name: &str| -> TimerId {
@@ -6428,7 +6432,7 @@ impl<A: Agent> Fight<A> {
                     split[..units].fill(SpellMetrics::default());
                 }
             }
-            self.player.mana = self.config.max_mana;
+            self.player.mana = self.config.starting_mana;
             self.player.health = self.health_at_reset.unwrap_or(self.config.max_health);
             self.player.mana_regen_multiplier = 1.0;
             self.player.waiting_for_mana = 0.0;

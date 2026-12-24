@@ -110,8 +110,13 @@ pub(crate) fn apply_item_effect(env: &mut Environment, item: i32) -> Result<bool
             super::forever_cannon::register_use(env);
             return Ok(true);
         }
-        if let Some(cfg) = super::forever_effect_items::equip_damage_proc(item) {
-            shared_items::apply(env, ProcKind::Damage, &cfg);
+        if super::forever_effect_items::equip_damage_proc(item).is_some() {
+            // Prism of Duality has two, one a hit it casts.
+            for cfg in super::forever_effect_items::equip_damage_procs() {
+                if cfg.item_id == item {
+                    shared_items::apply(env, ProcKind::Damage, &cfg);
+                }
+            }
             // An equip proc whose hit deals more to some creature types (Soulrip Staff).
             super::forever_effect_items::apply_creature_type_damage(env, item);
             return Ok(true);

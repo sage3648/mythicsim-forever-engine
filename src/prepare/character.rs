@@ -351,6 +351,13 @@ impl Sim {
             (Duration::from(player.i32("channel_clip_delay_ms")) * MILLISECOND).max(0);
         unit.start_distance_from_target = player.f64("distance_from_target");
         unit.distance_from_target = player.f64("distance_from_target");
+        unit.missing_mana_percent = player.f64("missing_mana_percent");
+        if !(0.0..=100.0).contains(&unit.missing_mana_percent) {
+            return Err(Refusal::new(
+                "request",
+                "the missing mana is a percent from 0 to 100".to_string(),
+            ));
+        }
         let race = player.enum_name("race");
         let class = player.enum_name("class");
         let equipment = items::equipment(player.message("equipment"), area_types, self.rules)?;

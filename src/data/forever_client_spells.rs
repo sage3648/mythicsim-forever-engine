@@ -53,6 +53,10 @@
 //! of theirs is the client's, read from wago.tools `product=wowf` with `build=1.60.1.71346` on 12
 //! December 2026.
 //!
+//! Nor are Prism of Duality's equip spell (1308128) and its two hits (1308131 and 1308132): every
+//! field of theirs is the client's, read from wago.tools `product=wowf` with
+//! `build=1.60.1.71542` on 24 December 2026.
+//!
 //! Nor are Yjn'raathma, Sword of the Still Wind's chance on hit (1306933) and Secare'alas, Edge of
 //! Shattering Skies' Skyshatter (1307696): every field of theirs is the client's, read from
 //! wago.tools `product=wowf` on 13 December 2026 (SpellEffect and SpellMisc of build
@@ -170,6 +174,9 @@ pub(crate) fn rows() -> Vec<Spell> {
         shield_spike(),
         soulrip_trigger(),
         soulrip(),
+        prism_of_duality(),
+        prism_of_duality_hit(PRISM_NATURE),
+        prism_of_duality_hit(PRISM_ARCANE),
         yjnraathma(),
         skyshatter(),
         hexcalibur(),
@@ -942,9 +949,8 @@ fn blood_sacrifice_trigger() -> Spell {
         // SpellLevels 152201: SpellLevel 20.
         spell_level: 20,
         // SpellAuraOptions 246039: ProcChance 100, ProcCategoryRecovery 100 (the tooltip's 100ms
-        // cooldown) and ProcTypeMask 65536, harmful spells dealt. The tooltip's "Chance" is read
-        // as the row states it: the aura fires on every harmful spell its recovery allows
-        // (`proc_chance_source::ALWAYS`; docs/mechanics.md).
+        // cooldown) and ProcTypeMask 65536, harmful spells dealt. The 100 is a sentinel: logs give
+        // 1.75 procs a minute on cast time (`resolve_proc::cast_time_rate`).
         proc_chance: 100,
         proc_chance_source: 2,
         proc_flags: [65_536, 0],
@@ -1142,6 +1148,92 @@ fn shield_spike() -> Spell {
     }
 }
 
+/// Prism of Duality's equip spell: "Chance on harmful spellcast to deal 123 to 185 Nature or
+/// Arcane damage. Deals 3 times as much damage to Elves. (100ms cooldown)". A dummy aura the
+/// server acts on. Logs show it casts one of its two hits, each half of the time.
+fn prism_of_duality() -> Spell {
+    let mut attr = [0; 17];
+    // SpellMisc 854858: Attributes_0 192 (a passive aura), Attributes_1 268435456 and
+    // Attributes_15 8192.
+    attr[0] = 192;
+    attr[1] = 268_435_456;
+    attr[15] = ATTR_15_BIT_13;
+    Spell {
+        id: 1_308_128,
+        name: "Prism of Duality".to_string(),
+        // SpellMisc 854858: SchoolMask 1, the aura's own.
+        school: 1,
+        attr,
+        // SpellAuraOptions 247204: ProcChance 100, ProcCategoryRecovery 100 and ProcTypeMask
+        // 65536, harmful spells dealt. The 100 is a sentinel (`resolve_proc::cast_time_rate`).
+        proc_chance: 100,
+        proc_chance_source: 2,
+        proc_flags: [65_536, 0],
+        icd_ms: 100,
+        ref_ids: vec![PRISM_NATURE, PRISM_ARCANE],
+        // SpellEffect 1336464: Apply Aura (6) of Dummy (4) on the caster, base points 3: the "3
+        // times as much damage" to Elves. No creature type or family a request names is an Elf,
+        // so it is not applied.
+        effects: vec![Effect {
+            id: 1_336_464,
+            spell_id: 1_308_128,
+            index: 0,
+            effect_type: 6,
+            aura: 4,
+            base_points: 3.0,
+            pvp_mult: 1.0,
+            chain_amp: 1.0,
+            target: [1, 0],
+            ..Effect::default()
+        }],
+        ..Spell::default()
+    }
+}
+
+const PRISM_NATURE: i32 = 1_308_131;
+const PRISM_ARCANE: i32 = 1_308_132;
+
+/// One of Prism of Duality's two hits: 154, variance 0.4 (the tooltip's 123 to 185), on the magic
+/// table, with no spell power coefficient. The Nature hit is a missile and the Arcane one is not.
+fn prism_of_duality_hit(id: i32) -> Spell {
+    let nature = id == PRISM_NATURE;
+    let mut attr = [0; 17];
+    // SpellMisc 854861 and 854862: Attributes_5 33554432 and Attributes_15 8192.
+    attr[5] = 33_554_432;
+    attr[15] = ATTR_15_BIT_13;
+    Spell {
+        id,
+        name: "Prism of Duality".to_string(),
+        // SchoolMask 8, Nature, and 64, Arcane.
+        school: if nature { 8 } else { 64 },
+        // Speed 35 and 0.
+        speed: if nature { 35.0 } else { 0.0 },
+        attr,
+        // SpellLevels 153109 and 153110: SpellLevel 60.
+        spell_level: 60,
+        // RangeIndex 6, SpellRange's 100 yards.
+        max_range: 100.0,
+        // SpellCategories 187011 and 187012: magic.
+        defense_type: 1,
+        // SpellEffect 1336469 and 1336470: School Damage (2) of 154 to the target (6), variance
+        // 0.4, with no spell power or attack power coefficient.
+        effects: vec![Effect {
+            id: if nature { 1_336_469 } else { 1_336_470 },
+            spell_id: id,
+            index: 0,
+            effect_type: 2,
+            base_points: 154.0,
+            spell_level: 60,
+            variance: 0.4,
+            pvp_mult: 1.0,
+            chain_amp: 1.0,
+            target: [6, 0],
+            ..Effect::default()
+        }],
+        ..Spell::default()
+    }
+}
+
 /// Soulrip Staff's equip spell (ItemEffect 236138, trigger type 1, on equip): "Chance on harmful
 /// spell cast to deal 82 to 114 Shadow damage to the target and drain 98 Mana. Deals 3 times as
 /// much damage to Undead. (1s cooldown)". An aura on the wearer that casts Soulrip on the target
@@ -1158,9 +1250,8 @@ fn soulrip_trigger() -> Spell {
         school: 1,
         attr,
         // SpellAuraOptions 247143: ProcChance 100, ProcCategoryRecovery 1000 (the tooltip's 1s
-        // cooldown) and ProcTypeMask 65536, harmful spells dealt. The tooltip's "Chance" is read
-        // as the row states it, as Farraki Kris's is: the aura fires on every harmful spell its
-        // recovery allows (`proc_chance_source::ALWAYS`; docs/mechanics.md).
+        // cooldown) and ProcTypeMask 65536, harmful spells dealt. The 100 is a sentinel: logs give
+        // 2 procs a minute on cast time (`resolve_proc::cast_time_rate`).
         proc_chance: 100,
         proc_chance_source: 2,
         proc_flags: [65_536, 0],

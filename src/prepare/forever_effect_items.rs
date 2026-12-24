@@ -1028,7 +1028,36 @@ pub(crate) const EQUIP_DAMAGE_PROC_ITEMS: &[Registration] = &[
             item_name: "Soulrip Staff",
         }],
     ),
+    // Prism of Duality casts its Nature or its Arcane hit, each half of the time: two listeners at
+    // half the item's rate (`resolve_proc::cast_time_rate`; docs/mechanics.md).
+    Registration::Proc(
+        ProcKind::Damage,
+        SpellDataProc {
+            trigger_spell_id: 1308128,
+            buff_spell_id: 1308131,
+            ..SpellDataProc::EMPTY
+        },
+        &[ItemVariant {
+            item_id: PRISM_OF_DUALITY,
+            item_name: "Prism of Duality - Nature",
+        }],
+    ),
+    Registration::Proc(
+        ProcKind::Damage,
+        SpellDataProc {
+            trigger_spell_id: 1308128,
+            buff_spell_id: 1308132,
+            ..SpellDataProc::EMPTY
+        },
+        &[ItemVariant {
+            item_id: PRISM_OF_DUALITY,
+            item_name: "Prism of Duality - Arcane",
+        }],
+    ),
 ];
+
+/// Prism of Duality, whose one aura casts one of two hits.
+const PRISM_OF_DUALITY: i32 = 278304;
 
 /// The item's equip damage proc, expanded to its variant, if it is one of these.
 pub(crate) fn equip_damage_proc(item: i32) -> Option<SpellDataProc> {
