@@ -154,8 +154,7 @@ impl Priest {
                 {
                     // Only the healing power term falls off with the age of the rank.
                     // Renew carries that coefficient on the tick, the others on the cast.
-                    let levels_above = character_level() - i32::from(row.spell_level);
-                    let share = (1.0 - 0.05 * f64::from(levels_above - 17)).clamp(0.1, 1.0);
+                    let share = crate::prepare::heals::healing_power_share(sim.rules, row);
                     if ids == RENEW {
                         let hot = sim.spell(rank.spell).aoe_dot.expect("registered Renew");
                         sim.dots[hot.0].bonus_coefficient *= share;

@@ -16,7 +16,7 @@ fn onyxia_uses_raid_overhealing_for_the_measured_paladin_ranks() {
     ))
     .unwrap();
     for (boss, flash, light, shock) in [
-        (213336, 0.0699, 0.1024, 0.0658),
+        (213336, 0.30, 0.1024, 0.0658),
         (10184, 0.3974, 0.3292, 0.1313),
     ] {
         request["encounter"]["targets"][0]["id"] = json!(boss);
@@ -31,7 +31,7 @@ fn onyxia_uses_raid_overhealing_for_the_measured_paladin_ranks() {
             (10328, light),
             (10329, light),
             (25903, shock),
-            (19939, 0.0699),
+            (19939, if boss == 10184 { 0.0699 } else { flash }),
             (3472, 0.1024),
             (10310, 0.1459),
         ] {

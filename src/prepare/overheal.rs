@@ -1,7 +1,8 @@
 //! MythicSim's healer sims under Forever's rules: the share of each heal that real healers
 //! overheal, so healing per second counts the healing that lands, not every heal in full.
 //!
-//! Except for Holy Binding, the shares are measured on Forever's level 30 beta logs on foreverlogs.gg (1 to 24 October
+//! Level 60 healer sims use raid estimates where measured. Onyxia keeps its own windows.
+//! Except for Holy Binding, the fallback shares are measured on Forever's level 30 beta logs on foreverlogs.gg (1 to 24 October
 //! 2026, 74 public reports, `validation/2026-10-24-healer-overheal.json`): each heal's
 //! overhealing over its total healing, pooled over every Holy and Discipline Priest, Holy
 //! Paladin, Restoration Druid and Restoration Shaman who cast it. A heal those logs do not hold,
@@ -98,6 +99,25 @@ pub(crate) fn share(name: &str) -> Option<f64> {
         .map(|&(_, share)| share)
 }
 
+/// Level 60 outside Onyxia. Pool ranks within each spell so changing rank does
+/// not switch from raid to beta estimates. See validation/2026-12-24-healer-overheal.json.
+fn raid_share(name: &str) -> Option<f64> {
+    Some(match name {
+        "Bloom" => 0.62,
+        "Flash Heal" => 0.11,
+        "Flash of Light" => 0.30,
+        "Healing Wave" => 0.20,
+        "Holy Binding" => 0.68,
+        "Prayer of Mending" => 0.22,
+        "Regrowth" => 0.30,
+        "Rejuvenation" => 0.35,
+        "Renew" => 0.39,
+        "Riptide" => 0.33,
+        "Wild Growth" => 0.35,
+        _ => return None,
+    })
+}
+
 /// Relative number of raid members per healer. Bound the estimate to the observed Onyxia
 /// range (39 players with ten or seven healers). Six calibration kills had a median of 37/7.
 pub(crate) fn onyxia_druid_demand(
@@ -170,6 +190,7 @@ fn holy_priest(player: &Message) -> bool {
 pub(crate) fn export(
     player: &Message,
     spells: &Value,
+    level: i32,
     boss: i32,
     demand: Option<f64>,
 ) -> Vec<Value> {
@@ -276,6 +297,11 @@ pub(crate) fn export(
                 // Lower-rank validation measured whole-fight shares across mixed rosters.
                 Some(scale) if !lower_rank(id) => (1.0 - (1.0 - overheal) * scale).clamp(0.0, 1.0),
                 _ => overheal,
+            })
+            .or_else(|| match (level, boss) {
+                (60, 10184) => None,
+                (60, _) => raid_share(name),
+                _ => None,
             })
             .or_else(|| share(name));
         if let Some(share) = fraction {

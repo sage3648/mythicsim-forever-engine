@@ -68,7 +68,7 @@ fn prepared_wild_growth_accepts_flat_ticks_and_rejects_an_invalid_drop() {
         .find(|line| line.contains("{SpellID: 1238215} tick Hit"))
         .unwrap();
     assert!(
-        first.contains("108.698 healing, 35.425 overhealing"),
+        first.contains("93.680 healing, 50.443 overhealing"),
         "{first}"
     );
 
