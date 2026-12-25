@@ -1,7 +1,7 @@
 //! Forever's rules of 17 November 2026, each from counted combat logs of client 1.60.1.70938:
 //!
 //! - Predator's Edge reaches Raptor Strike's crit damage bonus twice, compounded.
-//! - Measured chance on hit rates: Destiny 1.2, Skullforge Reaver 1.95, Flurry Axe 1.65 and
+//! - Measured chance on hit rates: Destiny 1.0, Skullforge Reaver 1.95, Flurry Axe 1.65 and
 //!   Heart of Wyrmthalak 2 procs a minute.
 //!
 //! The counts are in the comments at each rule. The Go reference keeps its own rules.
@@ -105,12 +105,12 @@ fn predators_edge_reaches_raptor_strike_twice() {
 // Measured chance on hit rates.
 // ---------------------------------------------------------------------------------------------
 
-/// Destiny (647) 1.2, Skullforge Reaver (13361) 1.95 and Flurry Axe (871) 1.65, each by its
-/// own speed.
+/// Destiny (647) 1.0 (1.2 until the count of 25 December 2026), Skullforge Reaver (13361) 1.95 and
+/// Flurry Axe (871) 1.65, each by its own speed.
 #[test]
 fn measured_weapon_rates() {
     for (id, name, ppm) in [
-        (647, "Destiny", 1.2),
+        (647, "Destiny", 1.0),
         (13361, "Skullforge Reaver", 1.95),
         (871, "Flurry Axe", 1.65),
     ] {
