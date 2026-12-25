@@ -1263,6 +1263,51 @@ fn flametongue_totem_held(prepared: &PreparedV2, switched: &[&str]) -> bool {
     })
 }
 
+/// A speed multiplier with the swap set worn: the reset's with each item or enchant speed aura
+/// the swap switches multiplied in if it is down at the reset and divided out if it is up, as
+/// the runtime's gain and expiry do. `pick` takes the aura's melee and cast multipliers.
+fn swapped_speed(
+    prepared: &PreparedV2,
+    switched: &[&str],
+    reset: f64,
+    pick: impl Fn(f64, f64) -> f64,
+) -> f64 {
+    let mut worn = reset;
+    for effect in &prepared.effects {
+        let Effect::SpeedAura {
+            aura,
+            melee_multiplier,
+            cast_multiplier,
+            ..
+        } = effect
+        else {
+            continue;
+        };
+        if !switched.contains(&aura.as_str()) {
+            continue;
+        }
+        let multiplier = pick(*melee_multiplier, *cast_multiplier);
+        let active = prepared
+            .player
+            .auras
+            .iter()
+            .any(|candidate| candidate.label == *aura && candidate.active);
+        worn = if active {
+            worn / multiplier
+        } else {
+            worn * multiplier
+        };
+    }
+    worn
+}
+
+/// Whether a swapped value is `expected` to within the rounding of the multiplications.
+fn follows_within_rounding(value: &serde_json::Value, expected: f64) -> bool {
+    value
+        .as_f64()
+        .is_some_and(|value| (value - expected).abs() <= 1e-12 * expected.abs())
+}
+
 /// Why the runtime cannot follow one value the swapped state changes, if it cannot.
 #[allow(clippy::too_many_arguments)]
 fn swap_change_limit(
@@ -1318,34 +1363,39 @@ fn swap_change_limit(
         // The melee speed after the reset, which the item and enchant speed auras the swap
         // switches multiply in as they are gained and divide out as they fade.
         ["melee", "melee_speed_multiplier"] => {
-            let mut worn = prepared.melee.melee_speed_multiplier;
-            for effect in &prepared.effects {
-                if let Effect::SpeedAura {
-                    aura,
-                    melee_multiplier,
-                    ..
-                } = effect
-                {
-                    if !switched.contains(&aura.as_str()) {
-                        continue;
-                    }
-                    let active = prepared
-                        .player
-                        .auras
-                        .iter()
-                        .any(|candidate| candidate.label == *aura && candidate.active);
-                    worn = if active {
-                        worn / melee_multiplier
-                    } else {
-                        worn * melee_multiplier
-                    };
-                }
+            let worn = swapped_speed(
+                prepared,
+                switched,
+                prepared.melee.melee_speed_multiplier,
+                |melee, _| melee,
+            );
+            if follows_within_rounding(&change.value, worn) {
+                None
+            } else {
+                refuse()
             }
-            let follows = change
-                .value
-                .as_f64()
-                .is_some_and(|value| (value - worn).abs() <= 1e-12 * worn.abs());
-            if follows {
+        }
+        // The cast speed, which the same auras move with the melee speed: a swap set's weapon
+        // with haste of its own (Parallax, 2%) in a Manual Crowd Pummeler opener. The runtime
+        // multiplies the cast multiplier as each aura is gained and derives the cast speed from
+        // it on the reset's spell haste rating, so a set whose rating differs is still refused.
+        ["player", "pseudo_stats", "cast_speed_multiplier"] => {
+            let worn = swapped_speed(
+                prepared,
+                switched,
+                prepared.player.pseudo_stats.cast_speed_multiplier,
+                |_, cast| cast,
+            );
+            if follows_within_rounding(&change.value, worn) {
+                None
+            } else {
+                refuse()
+            }
+        }
+        ["player", "cast_speed"] => {
+            let reset = prepared.player.pseudo_stats.cast_speed_multiplier;
+            let worn = swapped_speed(prepared, switched, reset, |_, cast| cast);
+            if follows_within_rounding(&change.value, prepared.player.cast_speed * reset / worn) {
                 None
             } else {
                 refuse()
