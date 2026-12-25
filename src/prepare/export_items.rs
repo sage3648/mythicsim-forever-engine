@@ -3127,6 +3127,9 @@ pub(crate) fn item_proc_effects(env: &Environment, unrepresented: &mut Vec<Strin
 /// Warrior's Resolve and the Puncture Armor weapon procs.
 pub(crate) fn gear_proc_effects(env: &Environment, unrepresented: &mut Vec<String>) -> Vec<Value> {
     let mut effects = Vec::new();
+    if env.sim.rules == super::sim::Rules::Forever {
+        effects.extend(super::client_set_rows::violet_effect(env));
+    }
     // Under Forever's rules: Mark of the Champion's bonus against Undead and Demons, when every
     // target is of one of those types (Go reads each target's own type). Go's melee attack power
     // reads the bonus's ranged attack power, which the item sets to the same value.

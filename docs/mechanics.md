@@ -3866,3 +3866,18 @@ on its default cast time, at least 1.5 seconds (2.25% for an instant). This rate
 estimate. The combined proc count per minute depends on the rotation. Free Swift Judgements,
 Holy Strike and Hammer of Wrath showed no procs in 65, 2,796 and 561 attempts respectively.
 The Go reference retains its original swing-only rule. See `tests/crusaders_wrath.rs`.
+
+## Violet Meditation (26 December 2026)
+
+The fourth piece of Violet Sorcerer's Vestments (2134) grants
+[Violet Meditation](https://www.wowhead.com/forever/spell=1324318). The 15 second aura
+(1324315) allows 15% of spirit regeneration while casting, 30% in Strongholds and Cities.
+Refreshing the aura extends the same buff. Its additional mana is reported under 1324315.
+
+The [Forever measurements](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0169-violet-sorcerers-vestments-cast-time-ppm-per-target.md)
+found 2,198 procs in 34,999 isolated landings, consistent with one proc per minute of cast time.
+Each target hit by a harmful spell gets a roll on the spell's cast time with a 1.5 second
+floor. The spell hit callback excludes misses, heals, periodic ticks and secondary procs.
+This uses the engine's existing cast timing rule. The measurements do not distinguish
+hasted from unhasted cast time. The fifth piece's summon is a separate effect and remains
+unmodelled. The Go reference is unchanged.

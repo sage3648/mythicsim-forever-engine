@@ -1,5 +1,5 @@
 //! Auras that let more spirit regeneration continue while casting for a while: Resourcefulness,
-//! Rapid Recuperation and Improved Stormstrike.
+//! Rapid Recuperation, Improved Stormstrike and Violet Meditation.
 //!
 //! The Go reference adds to `SpiritRegenRateCasting` without `UpdateManaRegenRates`, so the
 //! cached tick ignores the buff until something else refreshes it (a change of MP5, Spirit or
