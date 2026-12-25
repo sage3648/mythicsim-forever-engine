@@ -129,7 +129,12 @@ REAL_ITEMS = {278419, 280505, 13315, 1513}
 # 2026); its row is an armor row with no armor type. Goggles of Gem Hunting 4491 is a head piece
 # with no armor and no stats whose equip line shows elven gems on the minimap (one refused Quick Sim
 # of a Combat Rogue on 22 November 2026); its row is an armor row with no armor type.
+# Gold Ring 272001 is a ring of the miscellaneous class (15) whose tooltip is a name, a slot and a
+# line of flavor text, with no stats and no effect (two refused Hunter sims on 24 December 2026);
+# its row is an armor row with no armor type.
 QUEST_CLASS = 12
+MISC_CLASS = 15
+WORN_MISC_ITEMS = {272001}
 WORN_QUEST_ITEMS = {4491, 9978, 13289, 16787}
 # The InventoryType of a worn quest item of the ranged slot.
 QUEST_RANGED_SLOT = 26
@@ -289,7 +294,7 @@ def candidates(tables):
             continue
         if inventory_type(row, item) in NOT_WORN:
             continue
-        if int(item["ClassID"]) not in (WEAPON_CLASS, ARMOR_CLASS) and item_id not in WORN_QUEST_ITEMS:
+        if int(item["ClassID"]) not in (WEAPON_CLASS, ARMOR_CLASS) and item_id not in WORN_QUEST_ITEMS | WORN_MISC_ITEMS:
             continue
         if row is not None and item_id not in REAL_ITEMS and JUNK_NAME.search(row["Display_lang"]):
             junk[item_id] = row["Display_lang"]
@@ -1190,6 +1195,11 @@ def row_for(item_id, sparse, item, response):
         # A worn quest item is an armor row of no armor type (subclass 0).
         if item_id not in WORN_QUEST_ITEMS or subclass != 0:
             raise Unreadable("a quest item that is not listed as worn")
+        item_class = ARMOR_CLASS
+    elif item_class == MISC_CLASS:
+        # A worn miscellaneous item is an armor row of no armor type too.
+        if item_id not in WORN_MISC_ITEMS or subclass != 0:
+            raise Unreadable("a miscellaneous item that is not listed as worn")
         item_class = ARMOR_CLASS
     damage_expected = False
     set_fields = {}
