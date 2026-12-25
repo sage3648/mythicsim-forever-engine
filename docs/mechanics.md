@@ -1703,6 +1703,14 @@ the Go goldens and exporter uses. The departures:
   rules keep and still refuse. Under Forever's rules the use waits for a demon out and doubles its
   damage (`black_book`, `src/classes/warlock/prepare/items.rs`); the armor is read by nothing, as
   nothing swings at the demon.
+- The [Forever planner](https://nether.wowhead.com/forever/data/gear-planner?dv=100) and
+  individual Forever item tooltips agree on these projectile DPS values. Both rules add DPS
+  times weapon speed to each damage endpoint. The numbers in parentheses are item IDs.
+  - Rough Arrow (2512) and Light Shot (2516) add 1.5. Sharp Arrow (2515) and Heavy Shot
+    (2519) add 3.5.
+  - Flash Pellet (4960) and Crafted Light Shot (8067) add 2. Smooth Pebble (5568) adds 4.
+  - Crafted Heavy Shot (8068) adds 4.5, Crafted Solid Shot (8069) adds 8.5 and
+    Hi-Impact Mithril Slugs (10512) add 12.5.
 - [Precision Arrow (9399)](https://www.wowhead.com/forever/item=9399/precision-arrow) adds
   11.5 damage per second for a bow or crossbow. Both rules use `PrecisionArrow` (15) in
   `HunterOptions.Ammo`. Like the Engineering ammunition, it extends the request schema.

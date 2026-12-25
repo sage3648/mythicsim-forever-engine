@@ -336,6 +336,16 @@ fn hunter_ammo_adds_its_damage_per_second_times_weapon_speed() {
     ] {
         let (min, max, speed) = ranged("AmmoNone", rules);
         for (ammo, dps) in [
+            ("RoughArrow", 1.5),
+            ("SharpArrow", 3.5),
+            ("LightShot", 1.5),
+            ("HeavyShot", 3.5),
+            ("FlashPellet", 2.0),
+            ("SmoothPebble", 4.0),
+            ("CraftedLightShot", 2.0),
+            ("CraftedHeavyShot", 4.5),
+            ("CraftedSolidShot", 8.5),
+            ("HiImpactMithrilSlugs", 12.5),
             ("PrecisionArrow", 11.5),
             ("SwiftfeatherArrow", 24.5),
             ("SwiftstrikeShot", 24.5),
@@ -343,8 +353,8 @@ fn hunter_ammo_adds_its_damage_per_second_times_weapon_speed() {
             ("MiniatureCannonBalls", 20.5),
         ] {
             let (ammo_min, ammo_max, _) = ranged(ammo, rules);
-            assert_eq!(ammo_min - min, dps * speed, "{ammo}");
-            assert_eq!(ammo_max - max, dps * speed, "{ammo}");
+            assert!((ammo_min - min - dps * speed).abs() < 1e-10, "{ammo} min");
+            assert!((ammo_max - max - dps * speed).abs() < 1e-10, "{ammo} max");
         }
     }
 }
