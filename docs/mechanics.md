@@ -3874,8 +3874,8 @@ The fourth piece of Violet Sorcerer's Vestments (2134) grants
 (1324315) allows 15% of spirit regeneration while casting, 30% in Strongholds and Cities.
 Refreshing the aura extends the same buff. Its additional mana is reported under 1324315.
 
-The [Forever measurements](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0169-violet-sorcerers-vestments-cast-time-ppm-per-target.md)
-found 2,198 procs in 34,999 isolated landings, consistent with one proc per minute of cast time.
+TERRA4M's measurements found 2,198 procs in 34,999 isolated landings, consistent with one
+proc per minute of cast time.
 Each target hit by a harmful spell gets a roll on the spell's cast time with a 1.5 second
 floor. The spell hit callback excludes misses, heals, periodic ticks and secondary procs.
 This uses the engine's existing cast timing rule. The measurements do not distinguish
