@@ -19,9 +19,10 @@ product=wowf address answered with build 1.60.1.70755, while the same address wi
 
 An item is taken when it is a weapon or armor row, not in items.jsonl, with an equipment slot,
 a real name (no deprecated, test, old or placeholder rows) and a tooltip whose every line this
-tool reads. A quest item a character wears (WORN_QUEST_ITEMS: Gahz'ridian Detector and Goggles of Gem Hunting, head pieces
-of the client's quest class) is taken as an armor row with no armor type, and one of the ranged
-slot (Egan's Blaster) as a ranged row with no ranged weapon type, damage or speed. The equip lines that are a plain stat (Increased Defense, Attack Power, spell damage
+tool reads. A worn quest or miscellaneous item (WORN_QUEST_ITEMS and WORN_MISC_ITEMS)
+uses the slot of an armor row with no armor type. A quest item in the ranged slot
+(Egan's Blaster) has no ranged weapon type, damage or speed.
+The equip lines that are a plain stat (Increased Defense, Attack Power, spell damage
 and healing, hit, crit, mana per 5 sec, dodge, parry, block, expertise, weapon damage;
 EQUIP_STATS), a weapon skill (pseudo_stats) or all resistances are read as data/items.jsonl holds
 the same line of a Classic item. A line that changes nothing in a fight (mount speed, swimming, a
@@ -134,8 +135,19 @@ REAL_ITEMS = {278419, 280505, 13315, 1513}
 # its row is an armor row with no armor type.
 QUEST_CLASS = 12
 MISC_CLASS = 15
-WORN_MISC_ITEMS = {272001}
-WORN_QUEST_ITEMS = {4491, 9978, 13289, 16787}
+# These miscellaneous items have real equipment slots in the Forever client.
+# The fish are held in the off hand. Feralas Ahi is unique. Like Gold Ring,
+# Silver Necklace has a slot and item level but no combat stats or effect.
+WORN_MISC_ITEMS = {
+    6292, 6294, 6295,  # Mud Snapper
+    6309, 6310, 6311, 6363, 6364,  # Catfish
+    13882, 13883, 13884, 13885, 13886, 13887,  # Redgill
+    13901, 13902, 13903, 13904, 13905, 13906,  # Salmon
+    13914, 13915, 13916, 13917,  # Mightfish
+    16967,  # Feralas Ahi
+    272001, 272014,  # Gold Ring and Silver Necklace
+}
+WORN_QUEST_ITEMS = {4491, 6653, 9978, 13289, 16787}
 # The InventoryType of a worn quest item of the ranged slot.
 QUEST_RANGED_SLOT = 26
 
