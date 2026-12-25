@@ -458,10 +458,18 @@ pub(crate) fn new_hunter(
 }
 
 impl Hunter {
-    /// Go `applyAmmoDPS`: Forever is a Classic-era realm, so these are the Classic ammo values.
+    /// Go `applyAmmoDPS` with additional ammunition from Forever tooltips.
     fn apply_ammo_dps(&mut self) {
         self.ammo_dps = match self.options.enum_name("ammo").as_str() {
+            "RoughArrow" | "LightShot" => 1.5,
+            "FlashPellet" | "CraftedLightShot" => 2.0,
+            "SharpArrow" | "HeavyShot" => 3.5,
+            "SmoothPebble" => 4.0,
+            "CraftedHeavyShot" => 4.5,
             "RazorArrow" | "SolidShot" => 7.5,
+            "CraftedSolidShot" => 8.5,
+            "PrecisionArrow" => 11.5,
+            "HiImpactMithrilSlugs" => 12.5,
             "JaggedArrow" | "AccurateSlugs" => 13.0,
             "MithrilGyroShot" => 15.0,
             "IceThreadedArrow" | "IceThreadedBullet" => 16.5,
