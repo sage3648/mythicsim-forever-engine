@@ -79,11 +79,14 @@ pub(crate) const CHANCE_ON_HIT_PPM: f64 = 1.08;
 /// - Heartseeking Crossbow (13040), 29626: 105 in 747 ranged hits on 4 hunters, 2.72 (2.27 to
 ///   3.24).
 ///
-/// From the public Forever logs of 13 to 16 November 2026 (client 1.60.1.70938), every landed
-/// melee hit of the wearer, triggered ones such as Execute and Judgement of Command included,
-/// priced on the weapon's base speed:
+/// From 22 public raid and dungeon reports on foreverlogs.gg (reports 3662 to 4378, to 24 December
+/// 2026, up to client 1.60.1.71619), the 102 fights of over 45 seconds whose gear capture shows the
+/// sword on the wearer, every landed white swing and melee ability, triggered ones such as Execute,
+/// Judgement of Command and Windfury Totem's included, priced on the weapon's base speed:
 ///
-/// - Destiny (647), 17152: 670 procs in 9,440 hits, 1.18 (1.10 to 1.27).
+/// - Destiny (647), 17152: 1,050 applications and refreshes in 17,259 hits on 25 wearers, 1.01
+///   (0.95 to 1.07); Warriors 1.05 (0.97 to 1.12), Paladins 0.96 (0.86 to 1.06), and 1.02 on the
+///   6,261 hits with no other hit within 150 ms. A first count of 670 procs in November read 1.18.
 ///
 /// From 799 public Forever dungeon reports listed on 21 November 2026 (client 1.60.1.70959),
 /// isolated landed white swings of wearers with no off-hand weapon (no other damage event of the
@@ -210,7 +213,7 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (12621, 3.85),
     (12974, 0.6),
     (13040, 2.7),
-    (647, 1.2),
+    (647, 1.0),
     (13285, 2.05),
     (18324, 1.95),
     (260205, 2.75),
