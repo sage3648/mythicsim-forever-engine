@@ -333,6 +333,49 @@ fn four_defias_enforcer_pieces_add_one_sword_skill() {
     assert_eq!(skill(&rogue(&four)), skill(&rogue(&three)));
 }
 
+#[test]
+fn defias_juggernaut_doubles_both_crit_bonuses_only_in_swamps() {
+    let mut request = rogue(&[
+        (HEAD, DEFIAS_MASK),
+        (SHOULDER, DEFIAS_SHOULDERPADS),
+        (CHEST, DEFIAS_CHEST),
+        (LEGS, DEFIAS_LEGGUARDS),
+        (FEET, DEFIAS_PROWLERS),
+    ]);
+    for (area, bonus) in [("AreaTypeCavernous", 2.0), ("AreaTypeSwamp", 4.0)] {
+        request["encounter"]["areaTypes"] = json!([area]);
+        let (prepared, player) = run(&request);
+        let effects = prepared["effects"].as_array().unwrap();
+        let stats = effects.iter().find(|e| e["kind"] == "stat_auras").unwrap();
+        let slot = stats["auras"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|a| a == "Defias Juggernaut")
+            .unwrap();
+        // Compare the baseline with just this aura active.
+        let combos = &stats["combos"];
+        for key in ["PhysicalCritPercent", "SpellCritPercent"] {
+            let gain =
+                combos[1usize << slot][key].as_f64().unwrap() - combos[0][key].as_f64().unwrap();
+            assert!((gain - bonus).abs() < 1e-6, "{area} {key}: {gain}");
+        }
+        let proc = effects
+            .iter()
+            .find(|e| e["aura"] == "Defias Juggernaut")
+            .unwrap();
+        assert_eq!(proc["gain_log"], format!(
+            "Gained {{\"PhysicalCritPercent\": {bonus:.3},\"SpellCritPercent\": {bonus:.3},}} from {{SpellID: 1324683}}."
+        ));
+        assert!(player["auras"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|a| a["id"]["spellId"] == 1324683
+                && a["procsAvg"].as_f64().unwrap_or_default() > 0.0));
+    }
+}
+
 /// The crit proc of five pieces is Defias Juggernaut from its client rows: 2% crit, melee, ranged
 /// and spell, for 20 sec, at the 1 proc per minute logs measure (22 November 2026) on landed
 /// melee hits of either hand, priced on the hitting weapon.

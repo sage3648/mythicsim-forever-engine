@@ -48,8 +48,7 @@
 //!   GVXDntYPzaRmk9yK, TXbC4jMJv8GN2wD3, g1YV283cxqG4pWm6) gained it 548 times in about 111
 //!   minutes of melee, on 3.2 to 4.3% of a Rogue's landed hits and 4.6% of a bear's (2.5 sec
 //!   swings), with the buff up 35 to 55% of the time. Until then every landed main hand hit
-//!   refreshed it. No fight is in a swamp, so the doubling (the buff's Dummy of 4) never applies.
-//!   The rows are in the pinned store.
+//!   refreshed it. In a swamp the buff's second effect (Dummy, 4) supplies the doubled crit.
 //!
 //! Soulforge Armor (ItemSet 1673, the live client's Tier 0.5 Paladin set: three role variants,
 //! 226969 to 226992, and Soulforge Boots 226999, which count together), read on 23 November 2026
@@ -104,8 +103,10 @@ use super::dbcenums::A_MOD_CRIT_PCT;
 use super::env::Environment;
 use super::export_items::aura_named;
 use super::item_sets::{ClientItemSet, ItemSet};
+use super::shared_auras::in_area;
 use super::sim::{AuraId, Duration, SECOND};
 use super::spell::ProcMask;
+use super::spelldata::area::AreaType;
 use super::spelldata::must_find;
 use super::stats::{Stat, Stats};
 use super::weapon_skill::WeaponSkill;
@@ -167,12 +168,16 @@ pub(crate) const DEFIAS_JUGGERNAUT_TRIGGER: &str = "Defias Juggernaut";
 pub(crate) const DEFIAS_JUGGERNAUT_BUFF_ID: i32 = DEFIAS_JUGGERNAUT_BUFF;
 
 /// The buff's crit: its A_MOD_CRIT_PCT, every kind of crit, as `parse_effects` reads the aura.
-pub(crate) fn defias_juggernaut_stats() -> Stats {
-    let crit = must_find(DEFIAS_JUGGERNAUT_BUFF)
-        .effects
-        .iter()
-        .find(|effect| effect.aura == A_MOD_CRIT_PCT)
-        .map_or(0.0, |effect| effect.base_points);
+pub(crate) fn defias_juggernaut_stats(env: &Environment) -> Stats {
+    let buff = must_find(DEFIAS_JUGGERNAUT_BUFF);
+    let crit = if in_area(env, AreaType::Swamp) {
+        buff.effect_n(2).base_value()
+    } else {
+        buff.effects
+            .iter()
+            .find(|effect| effect.aura == A_MOD_CRIT_PCT)
+            .map_or(0.0, |effect| effect.base_points)
+    };
     Stats::from_pairs(&[
         (Stat::PhysicalCritPercent, crit),
         (Stat::SpellCritPercent, crit),
@@ -193,7 +198,7 @@ fn defias_enforcers_garb_5(env: &mut Environment, aura: AuraId) {
         unit,
         DEFIAS_JUGGERNAUT_AURA,
         &ActionId::spell(DEFIAS_JUGGERNAUT_BUFF),
-        defias_juggernaut_stats(),
+        defias_juggernaut_stats(env),
         must_find(DEFIAS_JUGGERNAUT_BUFF).duration(),
     );
     let dpm = Rc::new(
