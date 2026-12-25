@@ -26,7 +26,7 @@ fn destiny_rolls_once_a_minute_of_its_own_speed() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|effect| effect["trigger_aura"] == "Destiny Proc")
+        .find(|effect| effect["aura"] == "Destiny Proc" && effect["kind"] == "stat_proc")
         .unwrap();
     let rolls = effect["chances"].as_array().unwrap();
     assert!(!rolls.is_empty());
