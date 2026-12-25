@@ -11,11 +11,11 @@
 //!   wearer by a roll of the heal row (1324296: 18 with a variance of 0.5), through a heal spell
 //!   cast on the wearer as an enchant's heal proc is (`NewSpellDataHealProc`), at most once a
 //!   second: client 1.60.1.71037 gives the row's SpellAuraOptions (248630) a ProcCategoryRecovery
-//!   of 1000 ms, where 70959 and the pinned store have none. No fight is in a Stronghold or City,
-//!   so the doubling never applies.
+//!   of 1000 ms, where 70959 and the pinned store have none. In Strongholds and Cities the
+//!   second effect of 1324296 supplies a flat base heal of 44 (EV-0160).
 //! - Krol'dok Battlegear (5), Ogre Dominance (1324309, ItemSetSpell 8250): "Taking damage has a
 //!   high chance to increase your Stamina by 1 for 30 sec, stacking up to 20 times. (3s
-//!   cooldown)" Each landed hit taken that deals damage, at most once in the row's 3 sec proc
+//!   cooldown)" Each landed hit taken, even a full block, at most once in the row's 3 sec proc
 //!   recovery, refreshes the buff (1324308) and adds a stack, as a stacking stat proc does.
 //! - Zealot Plate (274651), Proc Self Energize 88 (1294668): "When struck in combat, has a chance
 //!   to energize you for 66 to 110 mana. This effect cannot occur more than once every 15 sec."
@@ -60,10 +60,12 @@ use super::env::Environment;
 use super::export_items::{aura_named, outcome_names, spell_position};
 use super::resolve_aura::{aura_config, label};
 use super::resolve_proc::{chance, proc_trigger};
+use super::shared_auras::in_area;
 use super::shared_items::{
     spell_data_proc_damage_spell, spell_data_proc_heal_spell, EffectSource, ProcKind, SpellDataProc,
 };
 use super::sim::AuraId;
+use super::spelldata::area::AreaType;
 use super::spelldata::must_find;
 use super::stats::{Stat, Stats};
 
@@ -194,6 +196,7 @@ pub(crate) fn kroldok_battlegear_5(env: &mut Environment, set_aura: AuraId) {
     );
     let mut listener = proc_trigger(&env.sim, Some(unit), must_find(OGRE_DOMINANCE), &[]);
     listener.name = KROLDOK_5_LABEL.to_string();
+    listener.require_damage_dealt = false;
     env.sim.attach_proc_trigger(set_aura, &listener);
 }
 
@@ -314,11 +317,17 @@ fn position_of(env: &Environment, row: i32) -> Option<usize> {
 /// `spell_data_heal_proc` for Krol'dok Resolve: a block casts the heal on the wearer at once.
 fn kroldok_heal_effect(env: &Environment, aura: AuraId) -> Option<Value> {
     let heal = must_find(KROLDOK_RESOLVE_HEAL);
-    let effect = heal.proc_heal_effect();
     let position = position_of(env, KROLDOK_RESOLVE_HEAL)?;
+    // EV-0160: the area override uses the dummy effect's amount without a roll.
+    let (average, variance) = if in_area(env, AreaType::StrongholdsCities) {
+        (heal.effect_n(2).base_value(), 0.0)
+    } else {
+        let effect = heal.proc_heal_effect();
+        let level = env.sim.unit(env.player).level;
+        (effect.average(level), effect.variance)
+    };
     let player = env.player;
     let pseudo = &env.sim.unit(player).pseudo_stats;
-    let level = env.sim.unit(player).level;
     Some(json!({
         "kind": "spell_data_heal_proc", "trigger_aura": env.sim.aura(aura).label,
         "trigger_spells": Vec::<usize>::new(), "struck": true,
@@ -329,7 +338,7 @@ fn kroldok_heal_effect(env: &Environment, aura: AuraId) -> Option<Value> {
         "healing_taken_multiplier": pseudo.healing_taken_multiplier,
         "table_healing_dealt_multiplier": env.attack_table(player, player).healing_dealt_multiplier,
         "bonus_healing_taken": pseudo.bonus_healing_taken,
-        "average": effect.average(level), "variance": effect.variance,
+        "average": average, "variance": variance,
     }))
 }
 
@@ -340,7 +349,7 @@ fn ogre_dominance_effect(env: &Environment, aura: AuraId) -> Value {
         "kind": "spell_data_stat_proc", "trigger_aura": env.sim.aura(aura).label,
         "aura": OGRE_DOMINANCE_AURA, "trigger_spells": Vec::<usize>::new(),
         "callbacks": ["on_spell_hit_taken"], "struck": true, "landed_only": true,
-        "require_damage": true, "proc_chance": 1.0, "add_stack": true,
+        "require_damage": false, "proc_chance": 1.0, "add_stack": true,
     })
 }
 
