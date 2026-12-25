@@ -133,6 +133,25 @@ fn a_strike_is_the_hands_weapon_damage_on_the_special_table() {
     assert!((0.42..0.7).contains(&share), "{share}");
 }
 
+/// A caster can wear the sword with Windfury Totem in the party. Without a
+/// white swing there is no missed swing for the sword to repeat.
+#[test]
+fn casters_without_melee_autos_can_equip_rumination() {
+    for fixture in [
+        include_str!("../fixtures/forever-gaps/arcane-mage-key-to-the-kingdom.request.json"),
+        include_str!("../fixtures/forever-gaps/affliction-warlock-soulrip-staff.request.json"),
+    ] {
+        let mut request: Value = serde_json::from_str(fixture).unwrap();
+        let party = &mut request["raid"]["parties"][0];
+        assert_eq!(party["buffs"]["windfuryTotem"], true);
+        party["players"][0]["equipment"]["items"][14] = json!({ "id": RUMINATION });
+        let value =
+            prepare_json_with(request.to_string().as_bytes(), "rust", Rules::Forever).unwrap();
+        assert!(effect(&value).is_none());
+        assert!(player(&value)["dps"]["avg"].as_f64().unwrap() > 0.0);
+    }
+}
+
 /// Crusader and the other weapon procs hear the strike, Windfury Totem the main hand's.
 #[test]
 fn weapon_procs_and_windfury_totem_hear_the_strike() {

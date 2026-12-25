@@ -925,6 +925,12 @@ const RUMINATION_RECOVERY: super::sim::Duration = 6 * SECOND;
 
 fn rumination(env: &mut Environment) {
     let unit = env.player;
+    // Only a missed white swing can trigger a strike. Registering an unreachable
+    // main hand strike also gives Windfury Totem a trigger on a caster with no
+    // melee auto attack to use for the extra hit.
+    if !env.sim.unit(unit).auto_attacks.auto_swing_melee {
+        return;
+    }
     let hands = [ProcMask::MELEE_MH_SPECIAL, ProcMask::MELEE_OH_SPECIAL];
     // The hands that hold it in the request's set or in the item swap's.
     let held = |sim: &Sim, hand: usize| {
