@@ -11,9 +11,10 @@ fn destiny_rolls_once_a_minute_of_its_own_speed() {
         "../fixtures/forever-gaps/dps-warrior-mark-of-the-champion-undead.request.json"
     );
     let mut request: Value = serde_json::from_str(fixture).unwrap();
-    let items = request["raid"]["parties"][0]["players"][0]["equipment"]["items"]
-        .as_array_mut()
-        .unwrap();
+    let player = &mut request["raid"]["parties"][0]["players"][0];
+    // The fixture predates Forever's current Warrior tree.
+    player["talentsString"] = json!("30303213102-050530035120100231-2");
+    let items = player["equipment"]["items"].as_array_mut().unwrap();
     let weapon = items
         .iter_mut()
         .find(|item| item["id"] == 235480)
