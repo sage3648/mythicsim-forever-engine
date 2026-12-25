@@ -3962,6 +3962,12 @@ pub enum Effect {
         gain_log: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         expire_log: Option<String>,
+        /// A rate on the cast time of the spell that landed, as for a damage proc.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cast_time_ppm: Option<f64>,
+        /// Fraction of spirit regeneration retained while casting during this aura.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        casting_regen: Option<f64>,
         /// The handler also adds a stack of the aura after it activates it, as Krol'dok
         /// Battlegear's (5) Ogre Dominance does.
         #[serde(default, skip_serializing_if = "is_false")]

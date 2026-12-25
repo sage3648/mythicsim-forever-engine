@@ -6,7 +6,7 @@
 //!   not know, as Vestments of Prophecy, Vestments of Faith or the PvP sets: each bonus the
 //!   player reaches is a permanent status aura carrying the row's healing power, spell damage,
 //!   mana per 5 seconds, spell crit, stats, casting regeneration and spell mods. Anything else a
-//!   row states (procs, conditional bonuses, resistances, movement) is left out.
+//!   row states is left out here except the shared Violet Meditation handler.
 //! - **Healing bonuses of sets the reference leaves empty**: Stormrage Raiment's Regrowth cast
 //!   time and Rejuvenation duration, The Earthfury's Mana Surge and chaining Healing Wave, and
 //!   The Ten Storms' Chain Heal jumps.
@@ -198,7 +198,11 @@ fn apply_client_set_bonuses(env: &mut Environment) {
             let aura = env
                 .sim
                 .register_permanent_gear_aura(unit, format!("{label} {needed}P"));
-            apply_bonus_row(env, aura, must_find(spell));
+            if spell == 1324318 {
+                super::client_set_rows::violet_meditation(env, aura, must_find(spell));
+            } else {
+                apply_bonus_row(env, aura, must_find(spell));
+            }
         }
     }
 }

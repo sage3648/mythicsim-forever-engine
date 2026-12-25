@@ -197,6 +197,8 @@ pub(crate) enum AuraBehavior<K> {
     /// A gear proc's trigger that heals and gives rage, by its position in
     /// `Fight::health_rage_procs`.
     HealthRageProc(usize),
+    /// An item temporarily restores some spirit regeneration during casting.
+    CastingRegen(super::casting_regen::CastingRegen),
     /// An energy proc of the gear procs, by its position.
     EnergyProc(usize),
     /// A gear proc's trigger that stacks an armor debuff on the target, by its position in
@@ -831,6 +833,21 @@ impl<A: Agent> Fight<A> {
         })
     }
 
+    /// A travelling spell keeps the cast time of that launch, even if the caster
+    /// started casting another copy before this one hit.
+    fn spell_proc_chance(&self, rate: Option<f64>, spell: Option<SpellId>, flat: f64) -> f64 {
+        match (rate, spell) {
+            (Some(ppm), Some(id)) => cast_time_proc_chance(
+                ppm,
+                match self.landing_cast {
+                    Some((source, duration)) if source == id => duration,
+                    _ => self.spells[id].cur_cast.cast_time,
+                },
+            ),
+            _ => flat,
+        }
+    }
+
     fn on_gain(&mut self, aura: AuraRef) {
         self.multiply_damage_taken_for(aura, false);
         if aura.side.is_target() && !self.armor_debuff_procs.is_empty() {
@@ -841,6 +858,7 @@ impl<A: Agent> Fight<A> {
         }
         match self.aura(aura).behavior {
             AuraBehavior::Dot(dot) => self.dot_on_gain(dot),
+            AuraBehavior::CastingRegen(regen) => regen.changed(self, true),
             AuraBehavior::RevelationBuff => self.revelation_buff_changed(true),
             AuraBehavior::Movement => self.movement_changed(aura.side, true),
             AuraBehavior::MultiplyMovementSpeed(speed) => self.multiply_movement_speed(speed),
@@ -926,6 +944,7 @@ impl<A: Agent> Fight<A> {
                 self.dot_on_expire(dot);
                 self.revelation_dot_expired(dot);
             }
+            AuraBehavior::CastingRegen(regen) => regen.changed(self, false),
             AuraBehavior::RevelationBuff => self.revelation_buff_changed(false),
             AuraBehavior::Movement => self.movement_changed(aura.side, false),
             AuraBehavior::MultiplyMovementSpeed(speed) => self.multiply_movement_speed(1.0 / speed),
@@ -1811,16 +1830,7 @@ impl<A: Agent> Fight<A> {
             return;
         }
         let damage_spell = state.spell;
-        let chance = match (state.cast_time_ppm, spell) {
-            (Some(ppm), Some(id)) => cast_time_proc_chance(
-                ppm,
-                match self.landing_cast {
-                    Some((source, duration)) if source == id => duration,
-                    _ => self.spells[id].cur_cast.cast_time,
-                },
-            ),
-            _ => state.chance,
-        };
+        let chance = self.spell_proc_chance(state.cast_time_ppm, spell, state.chance);
         // The target's swing is no spell of the player's; no proc manager in scope hears it.
         let manager = state
             .chances
@@ -1914,7 +1924,7 @@ impl<A: Agent> Fight<A> {
                 return;
             }
         }
-        let chance = state.chance;
+        let chance = self.spell_proc_chance(state.cast_time_ppm, spell, state.chance);
         let icd = self.aura(aura).icd;
         if let Some((timer, _)) = icd {
             if self.timers[timer] > self.now {

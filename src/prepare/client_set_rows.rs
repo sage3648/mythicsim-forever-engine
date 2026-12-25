@@ -13,7 +13,7 @@
 //! - **Plain stat rows** ([`PLAIN_AURAS`]): stats, spell damage and healing, attack power,
 //!   ratings, resistances, mana per 5, hit and crit. The client parser applies them.
 //! - **Rows with their own handler** ([`BY_SPELL`]): spell mods on Immolate and the Shaman's
-//!   Shocks, and Feral movement speed. A client spell mod names its spells by the client's
+//!   Shocks, Feral movement speed and Violet Meditation. A spell mod names its spells by the client's
 //!   class mask, and the engine registers these spells with its own masks, so each handler
 //!   uses the engine's mask. A row that changes a spell the engine has no spell for (Blink,
 //!   Gouge, Psychic Scream, Hammer of Justice) is listed by name and changes
@@ -67,6 +67,8 @@ pub(crate) const BY_SPELL: &[(i32, Bonus)] = &[
     (23047, Bonus::Apply(immolate_cast_time)),
     // Feral Move Speed Increase: +15% movement speed in Cat, Travel, Bear and Dire Bear Form.
     (23218, Bonus::Apply(feral_move_speed)),
+    // Violet Sorcerer's Vestments: casting regeneration on a harmful spell landing.
+    (1324318, Bonus::Apply(violet_meditation)),
     (23025, Bonus::NoSpell("Blink")),
     (23044, Bonus::NoSpell("Psychic Scream")),
     (23048, Bonus::NoSpell("Gouge")),
@@ -140,6 +142,56 @@ fn equipped_sets(sim: &super::sim::Sim, unit: UnitId) -> Vec<(i32, String, i32)>
         }
     }
     sets
+}
+
+/// Violet Meditation has no passive stat. Each hostile landing can grant the 15 s buff
+/// or refresh it. The Strongholds and Cities bonus doubles the share, not the rate.
+pub(super) fn violet_meditation(env: &mut Environment, aura: AuraId, _: &'static Row) {
+    use super::sim::{AuraConfig, SECOND};
+    use crate::contracts::prepared_v2::ActionId;
+
+    env.sim.attach_proc_trigger(aura, &violet_trigger());
+    env.sim.register_aura(
+        env.player,
+        AuraConfig {
+            label: must_find(1324315).name.clone(),
+            action_id: Some(ActionId::spell(1324315)),
+            duration: 15 * SECOND,
+            ..AuraConfig::default()
+        },
+    );
+}
+
+fn violet_trigger() -> super::aura_helpers::ProcTrigger {
+    use super::aura_helpers::{CallbackMask, HitOutcome, ProcTrigger};
+    use super::spell::ProcMask;
+    ProcTrigger {
+        name: must_find(1324315).name.clone(),
+        callback: CallbackMask::ON_SPELL_HIT_DEALT,
+        proc_mask: ProcMask::SPELL_DAMAGE,
+        outcome: HitOutcome::LANDED,
+        cast_time_ppm: Some(1.0),
+        ..ProcTrigger::default()
+    }
+}
+
+pub(super) fn violet_effect(env: &Environment) -> Option<serde_json::Value> {
+    let status = "Violet Sorcerer's Vestments 4P";
+    env.sim.get_aura(env.player, status)?;
+    let buff = must_find(1324315);
+    let trigger = violet_trigger();
+    let cities =
+        super::shared_auras::in_area(env, super::spelldata::area::AreaType::StrongholdsCities);
+    Some(serde_json::json!({
+        "kind": "spell_data_stat_proc",
+        "trigger_aura": status,
+        "aura": buff.name,
+        "trigger_spells": super::consumable_effects::proc_trigger_spells(env, &trigger),
+        "callbacks": ["on_spell_hit_dealt"],
+        "landed_only": true, "require_damage": false,
+        "proc_chance": 0.0, "cast_time_ppm": trigger.cast_time_ppm,
+        "casting_regen": if cities { 0.30 } else { 0.15 },
+    }))
 }
 
 /// A plain stat row through the client parser.

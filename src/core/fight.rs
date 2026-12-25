@@ -1276,6 +1276,7 @@ pub(crate) struct SpellStatProc {
     pub(crate) landed_only: bool,
     pub(crate) require_damage: bool,
     pub(crate) chance: f64,
+    pub(crate) cast_time_ppm: Option<f64>,
     pub(crate) aura: AuraRef,
     /// The handler also adds a stack of the aura after it activates it.
     pub(crate) add_stack: bool,
@@ -5464,6 +5465,8 @@ impl<A: Agent> Fight<A> {
                 landed_only,
                 require_damage,
                 proc_chance,
+                cast_time_ppm,
+                casting_regen,
                 add_stack,
                 ..
             } = effect
@@ -5490,7 +5493,12 @@ impl<A: Agent> Fight<A> {
                     return Err(format!("a stat proc listens to {callbacks:?}"));
                 }
                 let aura = fight.player_aura(aura)?;
+                if let Some(share) = casting_regen {
+                    let regen = casting_regen::CastingRegen::bind(&mut fight, aura, *share)?;
+                    fight.aura_mut(aura).behavior = AuraBehavior::CastingRegen(regen);
+                }
                 fight.spell_stat_procs.push(SpellStatProc {
+                    cast_time_ppm: *cast_time_ppm,
                     trigger_spells: mask,
                     hits: heard("on_spell_hit_dealt"),
                     heals: heard("on_heal_dealt"),
