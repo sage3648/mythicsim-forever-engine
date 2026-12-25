@@ -2989,7 +2989,7 @@ fn set_stat_proc_effects(env: &Environment, unrepresented: &mut Vec<String>) -> 
             super::forever_client_sets::DEFIAS_JUGGERNAUT_TRIGGER,
             super::forever_client_sets::DEFIAS_JUGGERNAUT_AURA,
             super::forever_client_sets::DEFIAS_JUGGERNAUT_BUFF_ID,
-            super::forever_client_sets::defias_juggernaut_stats(),
+            super::forever_client_sets::defias_juggernaut_stats(env),
             ProcMask::MELEE,
         ),
     ];
