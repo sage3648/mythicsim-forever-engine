@@ -629,7 +629,14 @@ the Go goldens and exporter uses. The departures:
   spell that fails does not run it again): the reference runs no rotation then, and a step
   out waiting on that spell started a global cooldown late. Forever preparation writes
   `rotation_with_moves_looks_through_gcd`; it acts only on a rotation with a Move in its priority
-  list, a group or a schedule, so every other rotation waits as before.
+  list, a group or a schedule, so every other rotation waits as before. The major
+  cooldowns that stand before a queued spell in the rotation, on their own lines or under Autocast
+  Other Cooldowns, go just before it: they wait for a ready global cooldown, looks a reaction time
+  apart can pass over that instant, and the queued spell then starts the next one. A rotation that
+  fills every global cooldown used them at the pull and hardly again: on the melee Survival
+  reference, whose Wing Clip does, one Major Frenzy Potion in a 4 minute fight. Only cooldowns
+  are asked at that instant, so strikes, shots and steps keep their timing
+  (`tests/autocast.rs`; reported by a player on 24 December 2026).
 - The off hand's half swing wait counts from the start of the melee attack, from swing probe logs
   on the Forever beta (16 to 17 October 2026, dual wield, 2.72 main hand and 2.33 off hand): an
   Auto Shot turns the melee attack off, and a weave's `/startattack` turns it back on as the step

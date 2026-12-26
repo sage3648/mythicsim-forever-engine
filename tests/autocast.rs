@@ -103,3 +103,58 @@ fn only_forever_preparation_lets_autocast_skip_unready_cooldowns() {
         .get("autocast_skips_unready_cooldowns")
         .is_none());
 }
+
+/// A rotation with a move looks through the GCD a reaction time apart. The melee Survival
+/// rotation's Wing Clip is queued under every GCD and goes off as it ends, so the cooldowns that
+/// wait for a ready GCD go just before it or never: in a 300 second fight the Major Frenzy Potion
+/// (250943, 2 minute cooldown) goes at the pull, at two minutes and at four. It went once before
+/// (a player's report of 24 December 2026).
+#[test]
+fn cooldowns_go_in_a_rotation_with_a_move_that_fills_every_gcd() {
+    let request = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures/mage/prepared-v2/production-survival-hunter-melee.request.json"),
+    )
+    .unwrap();
+    let mut request: Value = serde_json::from_slice(&request).unwrap();
+    request["encounter"]["duration"] = json!(300);
+    request["encounter"]["durationVariation"] = json!(0);
+    let player = &mut request["raid"]["parties"][0]["players"][0];
+    // The site's reaction time. Looks 100ms apart, the fixture's, meet the end of a 1.5 second
+    // GCD by chance; looks 200ms apart pass over it.
+    player["reactionTimeMs"] = json!(200);
+    let autocast = request.clone();
+    // The potion on a line of its own, which takes it out of autocasting.
+    let lines = request["raid"]["parties"][0]["players"][0]["rotation"]["priorityList"]
+        .as_array_mut()
+        .unwrap();
+    lines.insert(
+        0,
+        json!({"action": {"castSpell": {"spellId": {"itemId": 250_943}}}}),
+    );
+    for (name, request) in [("autocast", autocast), ("own line", request)] {
+        let mut value = forever_engine::prepare_json(request.to_string().as_bytes(), "x").unwrap();
+        assert_eq!(
+            value["player"]["rotation_with_moves_looks_through_gcd"],
+            json!(true)
+        );
+        value["sim"]["iterations"] = json!(20);
+        let prepared: PreparedV2 = serde_json::from_value(value).unwrap();
+        let report = forever_engine::simulate_prepared(&prepared).unwrap();
+        let actions = &report.result["raidMetrics"]["parties"][0]["players"][0]["actions"];
+        let uses = |key: &str, id: i64| {
+            actions
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|action| action["id"][key].as_i64() == Some(id))
+                .flat_map(|action| action["targets"].as_array().unwrap().iter())
+                .map(|target| target["casts"].as_f64().unwrap_or(0.0))
+                .sum::<f64>()
+                / 20.0
+        };
+        let (potions, wing_clips) = (uses("itemId", 250_943), uses("spellId", 14268));
+        assert!(wing_clips > 90.0, "{name}: {wing_clips} Wing Clips");
+        assert!((potions - 3.0).abs() < 1e-9, "{name}: {potions} potions");
+    }
+}

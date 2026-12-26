@@ -3818,6 +3818,80 @@ impl<A: Agent> Fight<A> {
         }
     }
 
+    /// Forever's rule for a rotation with a move (docs/mechanics.md): casts the major cooldowns
+    /// that wait for a ready GCD and stand before the queued spell in the rotation, as the
+    /// spell is about to go off and start the next GCD. Such a rotation looks a reaction time
+    /// apart, not as the GCD ends, so they would find no ready GCD while queued spells fill
+    /// every one. Only cooldowns are asked, so everything else keeps its own time. True when
+    /// one of them took the GCD or started a cast, which leaves no room for the queued spell.
+    pub(crate) fn cooldowns_before_queued(&mut self, queued: SpellId) -> bool {
+        if self.now < 0
+            || self.in_rotation
+            || self.apl.controlling.is_some()
+            || self.player.channeled_dot.is_some()
+            || self.player.hardcast.expires > self.now
+            || !self.gcd_ready()
+        {
+            return false;
+        }
+        self.in_rotation = true;
+        // Each goes at most once: a cooldown that casts is on its timer.
+        for _ in 0..self.priority_len + self.major_cooldowns.len() {
+            let Some(cooldown) = self.cooldown_before(0..self.priority_len, queued).flatten()
+            else {
+                break;
+            };
+            self.execute(cooldown);
+            if !self.gcd_ready() || self.player.hardcast.expires > self.now {
+                break;
+            }
+        }
+        self.in_rotation = false;
+        !self.gcd_ready() || self.player.hardcast.expires > self.now
+    }
+
+    /// The first major cooldown ready to cast among these items, group members included, up to
+    /// the line that casts the queued spell: `Some(None)` where that line comes first, `None`
+    /// where neither is found.
+    fn cooldown_before(&mut self, items: Range<usize>, queued: SpellId) -> Option<Option<Ready>> {
+        for item in items {
+            match self.rotation[item].action {
+                Act::Cast(spell, _) if spell == queued => {
+                    if self.item_ready(item).is_some() {
+                        return Some(None);
+                    }
+                }
+                Act::Cast(spell, _) => {
+                    if self.spells[spell].flags.mcd && self.can_cast(spell) {
+                        if let Some(ready) = self.item_ready(item) {
+                            return Some(Some(ready));
+                        }
+                    }
+                }
+                Act::Autocast => {
+                    if let Some(ready) = self.item_ready(item) {
+                        return Some(Some(ready));
+                    }
+                }
+                Act::Group { instance } => {
+                    if let Some(condition) = self.rotation[item].condition.clone() {
+                        if !self.condition(&condition) {
+                            continue;
+                        }
+                    }
+                    let range =
+                        instance.and_then(|instance| self.group_ranges.get(instance).cloned());
+                    let found = range.and_then(|range| self.cooldown_before(range, queued));
+                    if found.is_some() {
+                        return found;
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
     /// Go `APLRotation.reset` and each action's `Reset`.
     pub(crate) fn rotation_reset(&mut self, side: Side) {
         if side == Side::Player {

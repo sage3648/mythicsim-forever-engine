@@ -6633,6 +6633,17 @@ impl<A: Agent> Fight<A> {
                         queued.action = None;
                     }
                     let (spell, target) = (queued.spell, queued.target);
+                    // Forever's rule (docs/mechanics.md): the cooldowns the rotation puts
+                    // before the queued spell go first. One that took the global cooldown went
+                    // in its place, so the rotation looks again.
+                    if self.rotation_with_moves_looks_through_gcd
+                        && self.cooldowns_before_queued(spell)
+                    {
+                        self.apl.queue_hooks.clear();
+                        self.apl.move_held_for_queue = false;
+                        self.set_rotation_timer(self.now);
+                        return;
+                    }
                     // A strict sequence's hook unhooks itself, casts, then advances it.
                     let hooks = std::mem::take(&mut self.apl.queue_hooks);
                     let cast = self.cast(spell, target);

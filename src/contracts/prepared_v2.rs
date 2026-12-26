@@ -1016,7 +1016,8 @@ pub struct Player {
     pub move_arrives_at_destination: bool,
     /// Forever's rule: a rotation with a Move anywhere in it keeps looking through the global
     /// cooldown, so a walk starts when its condition turns true, as moving needs no global
-    /// cooldown, and goes on from a queued instant as it goes off. False is the Go reference,
+    /// cooldown, and goes on from a queued instant as it goes off. The major cooldowns that stand
+    /// before a queued spell go just before it. False is the Go reference,
     /// whose idle rotation sleeps until the global cooldown ends, and a walk timed to a swing
     /// timer or waiting on a queued instant starts late.
     #[serde(default, skip_serializing_if = "is_false")]
