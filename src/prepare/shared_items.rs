@@ -225,6 +225,10 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (280207, 2.25),
     (278661, 1.95),
     (278219, 1.95),
+    // Teebu's Blazing Longsword, public raid and dungeon logs of 1 to 24 December 2026: 8,196
+    // procs on 87,104 landed hits of 28 wearers at its own 2.9 s, 1.95 (1.90 to 1.99). Rogues
+    // read 1.96, Warriors 1.93.
+    (1728, 1.95),
 ];
 
 /// The procs a minute of an item's rateless chance on hit under Forever's rules: the measured
