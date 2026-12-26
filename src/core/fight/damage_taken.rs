@@ -377,7 +377,11 @@ impl<A: Agent> Fight<A> {
         if result.damage <= 0.0 {
             return;
         }
+        let old = self.player.health;
         self.remove_health(result.damage);
+        if !self.threshold_regen.is_empty() {
+            self.check_threshold_regen(true, old, self.player.health, self.player_max_health());
+        }
         self.react_to_event(Side::Player);
         if self.player.health <= 0.0 && !self.death.died {
             self.schedule(self.now, super::PRIORITY_GCD, Action::DeathCheck);

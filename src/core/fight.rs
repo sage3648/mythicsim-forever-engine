@@ -1637,8 +1637,9 @@ pub(crate) enum Action {
         applied: i64,
         number: i32,
     },
-    /// A previous application ticking on another recipient after the healer changed targets.
+    /// A previous application on another recipient, or a proc with its own schedule.
     OtherHealTick {
+        on_tank: bool,
         spell: SpellId,
         snapshot: f64,
         healing: healing::Healing,
@@ -1761,6 +1762,10 @@ pub(crate) enum Action {
     React,
     /// A tick of a class periodic action: Go `StartPeriodicAction` without a tick on start.
     ClassPeriodic(Periodic),
+    ThresholdTick {
+        proc: usize,
+        left: i32,
+    },
     /// A tick of an item's periodic mana gain, Go `StartPeriodicAction` without a tick on start.
     ItemManaTick {
         amount: f64,
@@ -1906,6 +1911,8 @@ pub(crate) struct Fight<A: Agent> {
     pub(crate) jow_metrics_named: bool,
     /// Listeners on the player's casts that restore mana: [`Effect::ManaOnCast`].
     pub(crate) mana_on_cast: Vec<energy::ManaOnCast>,
+    pub(crate) low_target_crit: f64,
+    pub(crate) threshold_regen: Vec<gear_procs::ThresholdRegen>,
     /// A healer's stacking on-use trinkets: [`Effect::StackingCdOnUse`].
     pub(crate) stacking_cds: Vec<healer_gear::StackingCd>,
     /// A healer's on-use shields on heals: [`Effect::ShieldOnHeal`].
@@ -2153,6 +2160,8 @@ pub(crate) struct Fight<A: Agent> {
     pub(crate) mob_type_melee_bonuses: Vec<(AuraRef, f64)>,
     /// Item damage procs built from client rows, by their aura's position.
     pub(crate) damage_procs: Vec<DamageProc>,
+    /// Weapon rolls made on application (cast, equipped aura, damage spell, chance).
+    apply_damage_procs: Vec<(SpellId, AuraRef, SpellId, f64)>,
     /// Enchant heal procs, by their position among the heal proc effects.
     pub(crate) heal_procs: Vec<heal_proc::HealProc>,
     /// Absorb shields: the item uses' by their position among the absorb effects, then the
@@ -4442,6 +4451,8 @@ impl<A: Agent> Fight<A> {
             judgements_of_light: Vec::new(),
             jow_metrics_named: false,
             mana_on_cast: Vec::new(),
+            low_target_crit: 0.0,
+            threshold_regen: Vec::new(),
             stacking_cds: Vec::new(),
             shields_on_heal: Vec::new(),
             instant_casts: Vec::new(),
@@ -4573,6 +4584,7 @@ impl<A: Agent> Fight<A> {
             mob_type_bonuses: Vec::new(),
             mob_type_melee_bonuses: Vec::new(),
             damage_procs: Vec::new(),
+            apply_damage_procs: Vec::new(),
             spell_stat_procs: Vec::new(),
             aura_mods: Vec::new(),
             heal_procs: Vec::new(),
@@ -4785,6 +4797,55 @@ impl<A: Agent> Fight<A> {
                         metrics,
                         copy_metrics: Vec::new(),
                         delay: *delay_ns,
+                    });
+                }
+                Effect::LowTargetCrit { percent } => fight.low_target_crit = *percent,
+                Effect::ThresholdRegen {
+                    on_damage,
+                    threshold,
+                    cooldown_ns,
+                    ticks,
+                    period_ns,
+                    mana,
+                    health,
+                    metrics_action_id,
+                } => {
+                    if !(0.0..=1.0).contains(threshold)
+                        || *ticks <= 0
+                        || *period_ns <= 0
+                        || *cooldown_ns <= 0
+                    {
+                        return Err("invalid resource threshold proc".to_string());
+                    }
+                    let timer = fight.timers.len();
+                    fight.timers.push(STARTING_CD_TIME);
+                    let mana = (fight.has_mana_bar() && *mana > 0.0).then(|| {
+                        (
+                            *mana,
+                            fight.new_resource_metrics(
+                                metrics_action_id.clone(),
+                                ResourceKind::Mana,
+                            ),
+                        )
+                    });
+                    let health = (*health > 0.0).then(|| {
+                        (
+                            *health,
+                            fight.new_resource_metrics(
+                                metrics_action_id.clone(),
+                                ResourceKind::Health,
+                            ),
+                        )
+                    });
+                    fight.threshold_regen.push(gear_procs::ThresholdRegen {
+                        on_damage: *on_damage,
+                        threshold: *threshold,
+                        cooldown: *cooldown_ns,
+                        ticks: *ticks,
+                        period: *period_ns,
+                        mana,
+                        health,
+                        timer,
                     });
                 }
                 Effect::ManaOnCast {
@@ -5453,6 +5514,24 @@ impl<A: Agent> Fight<A> {
         fight.bind_absorb_procs(effects)?;
         for effect in effects {
             if let Some(proc) = damage_proc_of(effect, fight.spells.len()) {
+                if let Effect::SpellDataDamageProc {
+                    on_apply: Some(roll),
+                    trigger_aura,
+                    ..
+                } = effect
+                {
+                    if roll.spell >= fight.spells.len()
+                        || proc.spell >= fight.spells.len()
+                        || !(0.0..=1.0).contains(&roll.chance)
+                        || proc.trigger_spells[roll.spell]
+                    {
+                        return Err("invalid weapon roll on application".to_string());
+                    }
+                    let aura = fight.player_aura(trigger_aura)?;
+                    fight
+                        .apply_damage_procs
+                        .push((roll.spell, aura, proc.spell, roll.chance));
+                }
                 fight.damage_procs.push(proc);
             }
         }
@@ -6506,6 +6585,15 @@ impl<A: Agent> Fight<A> {
         self.next_execute = ((1.0 - proportion) * self.duration as f64) as i64;
     }
 
+    /// The encounter's 25% phase describes enemies only. Pets do not wear the boots.
+    pub(crate) fn enemy_crit_bonus(&self, caster: Side) -> f64 {
+        if caster == Side::Player && self.execute_phase <= 25 {
+            self.low_target_crit
+        } else {
+            0.0
+        }
+    }
+
     /// Go `IsExecutePhase20`.
     pub(crate) fn is_execute_phase_20(&self) -> bool {
         self.execute_phase <= 20
@@ -6685,15 +6773,18 @@ impl<A: Agent> Fight<A> {
                 number,
             } => self.friendly_tick(slot, applied, number),
             Action::OtherHealTick {
+                on_tank,
                 spell,
                 snapshot,
                 healing,
                 players,
                 can_crit,
             } => {
+                self.heal_on_tank(on_tank);
                 for _ in 0..players {
                     self.deal_heal_tick(spell, snapshot, healing, can_crit);
                 }
+                self.heal_on_tank(false);
             }
             Action::TravelBatch { batch, cast_time } => {
                 let results = std::mem::take(&mut self.travel_batches[batch]);
@@ -6889,6 +6980,7 @@ impl<A: Agent> Fight<A> {
                     );
                 }
             }
+            Action::ThresholdTick { proc, left } => self.threshold_tick(proc, left),
             Action::ItemManaTick {
                 amount,
                 metrics,

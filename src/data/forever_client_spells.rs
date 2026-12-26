@@ -179,6 +179,8 @@ pub(crate) fn rows() -> Vec<Spell> {
         prism_of_duality_hit(PRISM_ARCANE),
         yjnraathma(),
         skyshatter(),
+        riftbite(),
+        buriza_do_spike(),
         hexcalibur(),
         storm_shot(),
     ]
@@ -1498,6 +1500,110 @@ fn skyshatter() -> Spell {
                 base_points: 3.0,
                 spell_level: 60,
                 pvp_mult: 1.0,
+                chain_amp: 1.0,
+                target: [6, 0],
+                ..Effect::default()
+            },
+        ],
+        ..Spell::default()
+    }
+}
+
+/// Riftbite, client 1.60.1.71619. ItemEffect 236495 is a chance on hit with no cooldown.
+/// SpellMisc 855873, SpellCategories 187180 and SpellLevels 153181 describe an instant
+/// Arcane spell on the magic table. The second effect is a server condition on the victim's
+/// cast. The encounter has no enemy cast timeline, so only ordinary hits are simulated.
+fn riftbite() -> Spell {
+    let mut attr = [0; 17];
+    attr[0] = 262_144;
+    attr[15] = ATTR_15_BIT_13;
+    Spell {
+        id: 1_309_191,
+        name: "Riftbite".to_string(),
+        school: 64,
+        attr,
+        spell_level: 60,
+        max_range: 100.0,
+        defense_type: 1,
+        effects: vec![
+            Effect {
+                id: 1_338_092,
+                spell_id: 1_309_191,
+                index: 0,
+                effect_type: 2,
+                base_points: 70.0,
+                spell_level: 60,
+                variance: 0.33,
+                pvp_mult: 1.0,
+                chain_amp: 1.0,
+                target: [6, 0],
+                ..Effect::default()
+            },
+            Effect {
+                id: 1_338_093,
+                spell_id: 1_309_191,
+                index: 1,
+                effect_type: 3,
+                base_points: 3.0,
+                spell_level: 60,
+                pvp_mult: 1.0,
+                chain_amp: 1.0,
+                target: [6, 0],
+                ..Effect::default()
+            },
+        ],
+        ..Spell::default()
+    }
+}
+
+/// Buriza-Do Spike (ItemEffect 236462), client 1.60.1.71619. SpellMisc 855722 gives
+/// Frost and speed 45, SpellLevels 153169 and SpellCategories 187157 level 30 and magic.
+/// Only the damage (1337865) is simulated. No enemy movement model consumes the slow.
+fn buriza_do_spike() -> Spell {
+    let mut attr = [0; 17];
+    attr[0] = 65536;
+    attr[3] = 65536;
+    attr[4] = 8650752;
+    attr[5] = 4194304;
+    attr[6] = 2097152;
+    attr[8] = 4096;
+    attr[15] = ATTR_15_BIT_13;
+    Spell {
+        id: 1_309_005,
+        name: "Buriza-Do Spike".to_string(),
+        school: 16,
+        attr,
+        spell_level: 30,
+        speed: 45.0,
+        defense_type: 1,
+        dispel_type: 1,
+        duration_ms: 5000,
+        effects: vec![
+            Effect {
+                id: 1_337_864,
+                spell_id: 1_309_005,
+                index: 0,
+                effect_type: 6,
+                aura: 33,
+                base_points: -40.0,
+                mechanic: 11,
+                spell_level: 30,
+                pvp_mult: 1.0,
+                chain_targets: 3,
+                chain_amp: 1.0,
+                target: [6, 0],
+                ..Effect::default()
+            },
+            Effect {
+                id: 1_337_865,
+                spell_id: 1_309_005,
+                index: 1,
+                effect_type: 2,
+                base_points: 54.0,
+                spell_level: 30,
+                variance: 0.23,
+                pvp_mult: 1.0,
+                chain_targets: 3,
                 chain_amp: 1.0,
                 target: [6, 0],
                 ..Effect::default()

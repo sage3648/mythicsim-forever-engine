@@ -1684,6 +1684,7 @@ impl<A: Agent> Fight<A> {
         let config = self.unit_config(caster);
         let mut crit = self.unit(caster).powers.physical_crit_percent
             + self.spells[spell].bonus_crit_percent
+            + self.enemy_crit_bonus(caster)
             - config.target_reduced_crit_taken_percent;
         if self.spells[spell].ranged_proc {
             crit += config.ranged_crit_percent;

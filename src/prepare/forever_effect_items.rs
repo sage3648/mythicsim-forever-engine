@@ -295,6 +295,20 @@ pub(crate) const CHANCE_ON_HIT_ITEMS: &[Registration] = &[
     Registration::Proc(
         ProcKind::Damage,
         SpellDataProc {
+            buff_spell_id: 1309005,
+            is_weapon_proc: true,
+            trigger_spell_id: 1309005,
+            rateless: true,
+            ..SpellDataProc::EMPTY
+        },
+        &[ItemVariant {
+            item_id: 278957,
+            item_name: "Buriza-Do Kyanon",
+        }],
+    ),
+    Registration::Proc(
+        ProcKind::Damage,
+        SpellDataProc {
             buff_spell_id: 1306765,
             is_weapon_proc: true,
             trigger_spell_id: 1306765,
@@ -394,6 +408,20 @@ pub(crate) const CHANCE_ON_HIT_ITEMS: &[Registration] = &[
         &[ItemVariant {
             item_id: 278224,
             item_name: "Yjn'raathma, Sword of the Still Wind",
+        }],
+    ),
+    Registration::Proc(
+        ProcKind::Damage,
+        SpellDataProc {
+            buff_spell_id: 1309191,
+            is_weapon_proc: true,
+            trigger_spell_id: 1309191,
+            rateless: true,
+            ..SpellDataProc::EMPTY
+        },
+        &[ItemVariant {
+            item_id: 278665,
+            item_name: "Riftbite",
         }],
     ),
     Registration::Proc(

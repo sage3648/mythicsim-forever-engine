@@ -225,6 +225,10 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (280207, 2.25),
     (278661, 1.95),
     (278219, 1.95),
+    // EV-0316: 4.18 PPM across 196,980 eligible hits, priced on the axe's 1.8 s speed.
+    (278665, 4.2),
+    // EV-0314: 12,781 chains on 82,444 rolls with one enemy.
+    (278957, 3.0),
 ];
 
 /// The procs a minute of an item's rateless chance on hit under Forever's rules: the measured

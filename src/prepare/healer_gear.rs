@@ -347,7 +347,7 @@ fn apply_empty_set_bonuses(env: &mut Environment) {
             }
             // Rotmending (1321587, 1321586): a heal's cast has a chance (`ROTMENDING_PPM`), at
             // most every 2 sec, to put a heal over time of 40 every 3 sec for 15 sec on its
-            // target, counted at once as its five ticks.
+            // target. Each tick can crit independently.
             "Rotmender's Raiment" if reached(5) => {
                 let unit = env.player;
                 let aura = forever_status_aura(env, &name, 5);
@@ -633,6 +633,12 @@ fn passive_heal_spell(env: &mut Environment, unit: UnitId, spell_id: i32) -> Spe
         SpellConfig {
             action_id: ActionId::spell(spell_id),
             spell_school: row.spell_school(),
+            // Rotmending's ticks heal for 40 or 60 on a crit (EV-0341).
+            defense_type: if spell_id == 1321586 {
+                super::spell::DefenseType::Magic
+            } else {
+                super::spell::DefenseType::None
+            },
             proc_mask: ProcMask::EMPTY,
             flags: SpellFlag::PROC | SpellFlag::HELPFUL,
             damage_multiplier: 1.0,
@@ -825,41 +831,76 @@ fn stacking_stat_auras(env: &Environment) -> Vec<String> {
     labels
 }
 
-/// The mana listeners' effects: Sudden Insight for any spec, and a healer's mana returns.
-/// How often Rotmending (Rotmender's Raiment 5) follows a heal's cast, in procs a minute of cast
-/// time. Its trigger row (1321587) states a ProcChance of 100 beside a tooltip that says "a
-/// chance", and no procs a minute row; public combat logs of 15 to 18 November 2026 (27 wearers,
-/// 261 procs in 5,230 heal casts with all five pieces on) read 1.60 (1.42 to 1.79), an instant's
-/// 3.8% against 7.8% for a 2.5 sec cast, where one flat chance fits far worse.
-/// `validation/2026-11-19-rotmending-rate.json` holds the counts.
+/// Rotmending (set 2133, spell 1321587). The client states a chance without a rate.
+/// The measured 1.62 procs per minute of base cast time agrees with the earlier
+/// 1.60 estimate (docs/mechanics.md).
 pub(crate) const ROTMENDING_PPM: f64 = 1.6;
 
-/// Rotmending's chance on each completed heal cast: the rate over a minute of the spell's cast
-/// time, at least 1.5 sec (an instant's 4%). A shield is no heal to it (Power Word: Shield, 0
-/// procs in 647 casts of the same logs), so a rank whose row only absorbs rolls nothing.
+/// Use the live spell rank before talents or haste. Instants get the 1.5 second
+/// floor. A shield alone had no procs in 2,682 casts.
 fn rotmending_cast_chances(env: &Environment, listener: &ProcTrigger) -> Vec<Value> {
     let book = &env.sim.unit(env.player).spellbook;
     proc_trigger_spells(env, listener)
         .into_iter()
         .filter_map(|position| {
             let spell = env.sim.spell(book[position]);
-            let row = super::spelldata::store::find(spell.action_id.spell_id);
+            let id = spell.action_id.spell_id;
+            let row = super::hotfix_113554::hotfixed(id)
+                .unwrap_or_else(|| super::spelldata::store::find(id));
             let shield_only = !row.absorb_effect().is_nil()
                 && row.heal_effect().is_nil()
                 && row.periodic_effect().is_nil();
             if shield_only {
                 return None;
             }
-            let seconds = (spell.default_cast.cast_time as f64 / SECOND as f64).max(1.5);
+            // Some triggered heals have no client row. Keep their registered cast time.
+            let base = if row.id == 0 {
+                spell.default_cast.cast_time
+            } else {
+                row.cast_time()
+            };
+            let seconds = (base as f64 / SECOND as f64).max(1.5);
             Some(json!({"spell": position, "chance": ROTMENDING_PPM * seconds / 60.0}))
         })
         .collect()
 }
 
+/// The mana listeners' effects: Sudden Insight for any spec, and a healer's mana returns.
 fn mana_on_cast_effects(env: &Environment) -> Vec<Value> {
     let unit = env.player;
     let book = &env.sim.unit(unit).spellbook;
     let mut effects = Vec::new();
+    // The set procs, unlike a healing spell modifier, also work on damage and tank specs.
+    use super::spelldata::area::AreaType;
+    for (id, _, count) in equipped_sets(&env.sim, unit) {
+        if count < 4 {
+            continue;
+        }
+        let (trigger, on_damage) = match id {
+            2133 => (must_find(1321560), false), // Siphon the Grave
+            162 => (must_find(1291796), true),   // Embrace of the Viper
+            _ => continue,
+        };
+        let regen = must_find(trigger.refs()[0].id);
+        let tick = regen.effect_n(1);
+        let double = !on_damage
+            && [AreaType::Haunted, AreaType::Wasteland]
+                .into_iter()
+                .any(|area| super::shared_auras::in_area(env, area));
+        let mana = if on_damage {
+            regen.effect_n(2).base_points
+        } else {
+            tick.base_points
+        };
+        effects.push(json!({
+            "kind":"threshold_regen", "threshold":trigger.effect_n(1).base_points / 100.0,
+            "on_damage":on_damage, "cooldown_ns":i64::from(trigger.icd_ms)*super::sim::MILLISECOND,
+            "ticks":regen.duration()/tick.period(), "period_ns":tick.period(),
+            "mana": if double { 2.0*mana } else { mana },
+            "health": if on_damage { tick.base_points } else { 0.0 },
+            "metrics_action_id":{"spell_id":regen.id},
+        }));
+    }
     for listener in &env.healer_gear.mana_listeners {
         let spells: Vec<Value> = proc_trigger_spells(env, &listener.trigger)
             .into_iter()
@@ -918,11 +959,11 @@ pub(crate) fn export_effects(env: &Environment, unrepresented: &mut Vec<String>)
             "share": share.share, "chance": share.chance, "heal": true, "spell_id": share.spell_id,
         }));
     }
-    // Rotmender's Raiment (5): Rotmending, its five ticks at once.
+    // Rotmender's Raiment (5): Rotmending, five ticks at three second intervals.
     if let Some(aura) = env.healer_gear.rotmending {
         let row = must_find(1321586);
         let tick = row.effect_n(1);
-        let ticks = (row.duration() / tick.period()).max(1) as f64;
+        let ticks = row.duration() / tick.period();
         let position = book
             .iter()
             .position(|spell| env.sim.spell(*spell).action_id == ActionId::spell(row.id));
@@ -933,18 +974,34 @@ pub(crate) fn export_effects(env: &Environment, unrepresented: &mut Vec<String>)
         };
         let cast_chances = rotmending_cast_chances(env, &listener);
         let trigger_spells: Vec<&Value> = cast_chances.iter().map(|c| &c["spell"]).collect();
+        // EV-0341: Penance rolls per healing bolt. Prayer and Chain Heal roll
+        // once on each actual recipient. All rolls share the same cooldown.
+        let bolt_spells: Vec<_> = trigger_spells
+            .iter()
+            .filter_map(|value| {
+                let position = value.as_u64()? as usize;
+                let id = env.sim.spell(book[position]).action_id.spell_id;
+                (matches!(id, 402174 | 1240720 | 1240721 | 1316995)
+                    || matches!(
+                        super::spelldata::store::find(id).name.as_str(),
+                        "Prayer of Healing" | "Chain Heal"
+                    ))
+                .then_some(position)
+            })
+            .collect();
         let pseudo = &env.sim.unit(unit).pseudo_stats;
         if let Some(position) = position {
             effects.push(json!({
                 "kind": "spell_data_heal_proc", "trigger_aura": env.sim.aura(aura).label,
                 "trigger_spells": trigger_spells, "outcome": [],
-                "require_damage": false, "proc_chance": 0.0, "cast_chances": cast_chances,
-                "spell": position, "can_crit": false,
+                "require_damage": false, "proc_chance": 0.0, "cast_chances": cast_chances, "bolt_spells": bolt_spells,
+                "spell": position, "can_crit": true,
+                "periodic_heal": {"count":ticks, "period_ns":tick.period()},
                 "healing_dealt_multiplier": pseudo.healing_dealt_multiplier,
                 "healing_taken_multiplier": pseudo.healing_taken_multiplier,
                 "table_healing_dealt_multiplier": env.attack_table(unit, unit).healing_dealt_multiplier,
                 "bonus_healing_taken": pseudo.bonus_healing_taken,
-                "average": tick.base_points * ticks, "variance": 0.0, "casts": true,
+                "average": tick.base_points, "variance": 0.0, "casts": true,
             }));
         } else {
             unrepresented.push("Rotmending has no spell".to_string());

@@ -35,6 +35,7 @@ pub(crate) const OUTCOME_CRUSH: u16 = 1 << 10;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Outcome {
     MagicHitAndCrit,
+    RangedSpell,
     MagicHit,
     /// Go `Spell.OutcomeMagicCrit`: no hit roll, only the crit roll.
     MagicCrit,
@@ -457,6 +458,7 @@ impl<A: Agent> Fight<A> {
         let crit = self.unit(state.caster).powers.spell_crit_percent
             + state.bonus_crit_percent
             + config.table.bonus_spell_crit_percent
+            + self.enemy_crit_bonus(state.caster)
             - config.target_reduced_crit_taken_percent;
         (crit / 100.0 - config.table.spell_crit_suppression).max(0.0)
     }
@@ -733,14 +735,11 @@ impl<A: Agent> Fight<A> {
         outcome: Outcome,
     ) {
         match outcome {
-            Outcome::MagicHitAndCrit => {
-                self.outcome_magic_hit_and_crit(spell, result, binary, true, true)
-            }
-            Outcome::MagicHit => {
-                self.outcome_magic_hit_and_crit(spell, result, binary, false, true)
-            }
-            Outcome::MagicHitNoHitCounter => {
-                self.outcome_magic_hit_and_crit(spell, result, binary, false, false)
+            Outcome::MagicHitAndCrit
+            | Outcome::RangedSpell
+            | Outcome::MagicHit
+            | Outcome::MagicHitNoHitCounter => {
+                self.outcome_magic_hit_and_crit(spell, result, binary, outcome)
             }
             Outcome::MagicCrit => self.outcome_magic_crit(spell, result),
             Outcome::ExpectedMagicHit => {
@@ -795,28 +794,46 @@ impl<A: Agent> Fight<A> {
         }
     }
 
-    /// Go `outcomeMagicHitAndCrit` with hit counters, or `outcomeMagicHit` without the crit
-    /// roll, and without the hit counter when `count_hits` is false.
+    /// Ordinary magic hit rolls and the ranged spell table used by Buriza-Do Spike.
     fn outcome_magic_hit_and_crit(
         &mut self,
         spell: SpellId,
         result: &mut SpellResult,
         binary: bool,
-        can_crit: bool,
-        count_hits: bool,
+        outcome: Outcome,
     ) {
+        let count_hits = outcome != Outcome::MagicHitNoHitCounter;
         let binary_hit = binary.then(|| binary_resist_hit(self.resist(spell, result.target, true)));
-        let table = &self.unit_config(self.caster(spell)).table;
-        let miss = spell_chance_to_miss(
-            table.base_spell_miss_chance,
-            binary_hit,
-            self.spell_hit_chance(spell),
-            table.spell_miss_floor,
-        );
+        let caster = self.caster(spell);
+        let config = self.unit_config(caster);
+        let table = &config.table;
+        let (miss, crit) = if outcome == Outcome::RangedSpell {
+            let powers = &self.unit(caster).powers;
+            let hit = (powers.physical_hit_percent + config.ranged_hit_percent) / 100.0;
+            let crit = (powers.physical_crit_percent
+                + config.ranged_crit_percent
+                + self.enemy_crit_bonus(caster)
+                - config.target_reduced_crit_taken_percent)
+                / 100.0;
+            (
+                spell_chance_to_miss(table.base_spell_miss_chance, binary_hit, hit, 0.0),
+                Some(crit),
+            )
+        } else {
+            (
+                spell_chance_to_miss(
+                    table.base_spell_miss_chance,
+                    binary_hit,
+                    self.spell_hit_chance(spell),
+                    table.spell_miss_floor,
+                ),
+                (outcome == Outcome::MagicHitAndCrit).then(|| self.spell_crit_chance(spell)),
+            )
+        };
         let target = result.target.index();
         if self.proc(1.0 - miss, "Magical Hit Roll") {
             let partial = result.outcome & OUTCOME_PARTIAL != 0;
-            if can_crit && self.random("Magical Crit Roll") < self.spell_crit_chance(spell) {
+            if crit.is_some_and(|chance| self.random("Magical Crit Roll") < chance) {
                 result.outcome = OUTCOME_CRIT;
                 result.damage *= self.crit_multiplier(spell);
                 let metrics = &mut self.spells[spell].metrics[target];

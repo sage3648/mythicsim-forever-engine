@@ -744,6 +744,15 @@ fn proc_damage_mismatch(
         return None;
     }
     let (table, crit) = match outcome {
+        // Buriza-Do Spike takes ranged bonuses on the magic table (EV-0314).
+        Some("ranged_spell")
+            if spell
+                .action_id
+                .as_ref()
+                .is_some_and(|id| id.spell_id == 1309005) =>
+        {
+            ("DefenseTypeMagic", true)
+        }
         Some(name) => (
             if name.starts_with("melee_") {
                 "DefenseTypeMelee"

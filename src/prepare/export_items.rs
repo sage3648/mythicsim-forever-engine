@@ -2250,7 +2250,7 @@ fn proc_damage_shape_with(
     let outcome = proc_hit_outcome(defense, damage.cannot_crit());
     if direct.is_nil() && periodic.is_nil() {
         return Err("deals no damage");
-    } else if damage.debuffs_the_target() {
+    } else if damage.debuffs_the_target() && damage.id != 1309005 {
         return Err("debuffs the target");
     } else if !periodic.is_nil() && (direct.hits_an_area() || direct.chain_targets > 1) {
         return Err("spreads and leaves a damage over time");
@@ -2275,7 +2275,10 @@ fn proc_damage_shape_with(
     if !direct.is_nil() {
         shape.insert("average".to_string(), json!(direct.average(level)));
         shape.insert("variance".to_string(), json!(direct.variance));
-        if let Some(outcome) = outcome {
+        if damage.id == 1309005 {
+            // EV-0314: ranged bonuses against the spell miss table, ordinary magic crit size.
+            shape.insert("outcome".to_string(), json!("ranged_spell"));
+        } else if let Some(outcome) = outcome {
             shape.insert("outcome".to_string(), json!(outcome));
         }
         if direct.hits_an_area() {
@@ -2294,6 +2297,9 @@ fn proc_damage_shape_with(
                     "amp": f64::from(direct.chain_amp),
                 }),
             );
+            if damage.id == 1309005 {
+                shape["chain"]["return_to_first"] = json!(true);
+            }
         }
     }
     if !periodic.is_nil() {
@@ -2574,6 +2580,15 @@ fn chance_on_hit_item_effects(env: &Environment, unrepresented: &mut Vec<String>
                 continue;
             };
             let chances = dpm_chances(env, dpm, |spell| {
+                // Shield hits do not roll Riftbite (EV-0316). A landed Sunder or Rend can.
+                if item == 278665
+                    && matches!(
+                        find(spell.action_id.spell_id).name.as_str(),
+                        "Shield Slam" | "Shield Bash"
+                    )
+                {
+                    return false;
+                }
                 !spell.flags.matches(SpellFlag::SUPPRESS_WEAPON_PROCS)
                     && (!spell.flags.matches(SpellFlag::PROC) || paladin_seal_hit(paladin, spell))
             });
@@ -2603,6 +2618,21 @@ fn chance_on_hit_item_effects(env: &Environment, unrepresented: &mut Vec<String>
                         "trigger_spells": triggers, "landed_only": true, "require_damage": false,
                         "proc_chance": 1.0, "chances": chances,
                     });
+                    // EV-0314: Summon Hawk rolls at cast time. Its tagged guardian
+                    // swings and the dive bomb itself never roll the weapon.
+                    if item == 278957 {
+                        let hawk = [1293241, 1293525, 1293526, 1293527]
+                            .into_iter()
+                            .find_map(|id| spell_position(env, &ActionId::spell(id)));
+                        let ranged = dpm
+                            .proc_masks
+                            .iter()
+                            .zip(&dpm.proc_chances)
+                            .find(|(mask, _)| mask.matches(ProcMask::RANGED_AUTO));
+                        if let (Some(spell), Some((_, chance))) = (hawk, ranged) {
+                            effect["on_apply"] = json!({"spell":spell,"chance":chance});
+                        }
+                    }
                     for (key, value) in shape {
                         effect[key] = value;
                     }
@@ -3116,6 +3146,12 @@ pub(crate) fn item_proc_effects(env: &Environment, unrepresented: &mut Vec<Strin
     effects.extend(super::forever_mana_procs::export_effects(env));
     effects.extend(energy_proc_effects(env, unrepresented));
     effects.extend(super::healer_gear::export_effects(env, unrepresented));
+    // Blackthorne Boots (1306900), against a target below 25% health.
+    if env.sim.rules == super::sim::Rules::Forever
+        && env.sim.character(env.player).equipment[super::items::slot::FEET].id == 278501
+    {
+        effects.push(json!({"kind":"low_target_crit","percent":6.0}));
+    }
     effects
 }
 
@@ -3333,20 +3369,34 @@ pub(crate) fn gear_proc_effects(env: &Environment, unrepresented: &mut Vec<Strin
             })),
         }
     }
-    // classic items_trinkets.go Darkmoon Card: Heroism: landed melee hits roll a legacy two procs a
-    // minute manager under the trigger's name; a batch window later the handler heals
-    // Roll(120, 180), a Go literal, and gives no rage.
+    // Forever tooltip for 19287 at level 60, December 18. The Go reference keeps its range.
     if let Some(aura) = aura_named(env, "Darkmoon Card: Heroism") {
+        let (heal_min, heal_max) = match env.sim.rules {
+            super::sim::Rules::Forever => (158.0, 238.0),
+            super::sim::Rules::GoReference => (120.0, 180.0),
+        };
         let a = env.sim.aura(aura);
         match (a.dpm.as_ref(), a.icd) {
-            (Some(dpm), None) => effects.push(json!({
-                "kind": "health_rage_proc", "trigger_aura": a.label, "rng_label": a.label,
-                "chances": dpm_chances(env, dpm, |spell| {
-                    spell.proc_mask.matches(ProcMask::MELEE) && !spell.flags.matches(SpellFlag::PROC)
-                }),
-                "heal_min": 120.0, "heal_max": 180.0, "rage": 0.0,
-                "metrics_action_id": json!({"spell_id": 23682}),
-            })),
+            (Some(dpm), None) => {
+                let forever = env.sim.rules == super::sim::Rules::Forever;
+                let mut effect = json!({
+                    "kind": "health_rage_proc", "trigger_aura": a.label, "rng_label": a.label,
+                    "chances": dpm_chances(env, dpm, |spell| {
+                        // EV-0291: Thunder Clap and Lacerate do not trigger the heal.
+                        let excluded = matches!(spell.action_id.spell_id,
+                            6343 | 8198 | 8204 | 8205 | 11580 | 11581 |
+                            414644 | 1235826 | 1235827 | 414647 | 1328617);
+                        spell.proc_mask.matches(ProcMask::MELEE) && !spell.flags.matches(SpellFlag::PROC)
+                          && !(forever && excluded)
+                    }),
+                    "heal_min": heal_min, "heal_max": heal_max, "rage": 0.0,
+                    "metrics_action_id": json!({"spell_id": 23682}),
+                });
+                if forever {
+                    effect["require_damage"] = json!(true);
+                }
+                effects.push(effect);
+            }
             _ => unrepresented.push("Darkmoon Card: Heroism has no proc manager".to_string()),
         }
     }

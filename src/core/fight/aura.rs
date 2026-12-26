@@ -1318,7 +1318,10 @@ impl<A: Agent> Fight<A> {
                 }
                 AuraBehavior::ManaOnCast(index) => self.mana_on_cast_callback(aura, index, spell),
                 AuraBehavior::InstantCast(index) => self.instant_cast_spent(aura, index, spell),
-                AuraBehavior::HealProc(proc) if self.heal_procs[proc].casts => {
+                AuraBehavior::HealProc(proc)
+                    if self.heal_procs[proc].casts
+                        && !self.heal_procs[proc].bolt_spells.contains(&spell) =>
+                {
                     let result = SpellResult {
                         armor_multiplier: 0.0,
                         target: Side::Player,
@@ -1355,6 +1358,13 @@ impl<A: Agent> Fight<A> {
 
     /// Go `auraTracker.OnApplyEffects` on the caster. No active check, as in Go.
     pub(crate) fn on_apply_effects(&mut self, spell: SpellId, target: Side) {
+        // A summon can roll a weapon on the cast even if its later attack misses.
+        for i in 0..self.apply_damage_procs.len() {
+            let (trigger, aura, damage, chance) = self.apply_damage_procs[i];
+            if trigger == spell && self.aura(aura).active && self.proc_for_aura(chance, aura) {
+                self.cast(damage, target);
+            }
+        }
         let list = List::ApplyEffects as usize;
         let snapshot = self.trackers[Side::Player.index()].lists[list].snapshot();
         for position in 0..snapshot.len {
@@ -1401,6 +1411,34 @@ impl<A: Agent> Fight<A> {
             }
             if let AuraBehavior::Class(kind) = self.aura(aura).behavior {
                 A::on_periodic_damage_taken(self, aura, kind, spell, result);
+            }
+        }
+    }
+
+    /// A multi-target heal's recipients and a channel's bolts replace its cast roll. Leave other
+    /// cast and direct heal listeners alone, including on clipped channels.
+    pub(crate) fn on_healing_bolt(&mut self, spell: SpellId) {
+        if self.heal_procs.is_empty() {
+            return;
+        }
+        let side = self.spells[spell].caster;
+        let list = List::CastComplete as usize;
+        let snapshot = self.trackers[side.index()].lists[list].snapshot();
+        for position in 0..snapshot.len {
+            let index = self.trackers[side.index()].lists[list].read(snapshot, position);
+            let aura = AuraRef { side, index };
+            if let AuraBehavior::HealProc(proc) = self.aura(aura).behavior {
+                if self.heal_procs[proc].bolt_spells.contains(&spell) {
+                    let result = SpellResult {
+                        armor_multiplier: 0.0,
+                        target: Side::Player,
+                        attacker: side,
+                        outcome: 0,
+                        damage: 0.0,
+                        threat: 0.0,
+                    };
+                    self.heal_proc_callback(aura, proc, Some(spell), &result);
+                }
             }
         }
     }

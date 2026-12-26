@@ -611,7 +611,12 @@ fn oracle_and_rotmending_heal_on_the_healers_heals() {
         .filter(|effect| effect["casts"] == true)
         .collect();
     assert_eq!(procs.len(), 1, "{procs:?}");
-    assert_eq!(procs[0]["average"], 200.0);
+    assert_eq!(procs[0]["average"], 40.0);
+    assert_eq!(
+        procs[0]["periodic_heal"],
+        json!({"count":5,"period_ns":3_000_000_000_i64})
+    );
+    assert_eq!(procs[0]["can_crit"], true);
     let result = heals(&forever);
     assert!(
         healing_on(&result, "spellId", 1321586) > 0.0,
@@ -654,12 +659,13 @@ fn rotmending_rolls_on_cast_time_and_no_shield_rolls_it() {
     assert!(close(chance(10929), 0.04), "Renew {:?}", chance(10929));
     assert!(close(chance(401859), 0.04), "Mending {:?}", chance(401859));
     assert!(close(chance(10917), 0.04), "Flash Heal {:?}", chance(10917));
-    // Greater Heal's 2.5 sec with Divine Fury: 1.6 x 2.5 / 60.
+    // Divine Fury shortens Greater Heal to 2.5 sec, but the roll uses its 3 sec row.
     assert!(
-        close(chance(10965), 1.6 * 2.5 / 60.0),
+        close(chance(10965), 0.08),
         "Greater Heal {:?}",
         chance(10965)
     );
+    assert!(close(chance(6064), 0.08), "Heal {:?}", chance(6064));
     // Power Word: Shield heals nothing.
     assert_eq!(chance(10901), None);
     let shield = positions(&forever, &[10901])[0];
@@ -690,6 +696,42 @@ fn rotmending_rolls_on_cast_time_and_no_shield_rolls_it() {
         (0.02..0.07).contains(&share),
         "{rotmending} Rotmending in {heal_casts} heal casts"
     );
+}
+
+/// A talent can shorten a heal. A server hotfix can change its base cast time.
+#[test]
+fn rotmending_uses_the_live_rank_before_cast_time_talents() {
+    let set = [
+        (4, 286978),
+        (6, 286979),
+        (7, 286980),
+        (8, 271207),
+        (9, 271214),
+    ];
+    for (spec, ranks) in [
+        ("restoration-druid", [(25297, 3.5), (1238215, 3.0)]),
+        ("restoration-shaman", [(25357, 3.0), (10623, 2.5)]),
+    ] {
+        let gear = prepared(&request(spec, &set), Rules::Forever);
+        let proc = effects(&gear, "spell_data_heal_proc")
+            .into_iter()
+            .find(|effect| effect["casts"] == true)
+            .unwrap();
+        for (id, seconds) in ranks {
+            let index = positions(&gear, &[id])[0];
+            let roll = proc["cast_chances"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["spell"] == index)
+                .unwrap();
+            let chance = roll["chance"].as_f64().unwrap();
+            assert!(
+                (chance - 1.6 * seconds / 60.0).abs() < 1e-9,
+                "{id}: {chance}"
+            );
+        }
+    }
 }
 
 /// The Earthshatterer (8): Lightning Shield's 15 mana per 5 sec. Redemption Armor (4): Lay on
@@ -742,4 +784,186 @@ fn earthshatterer_and_redemption_read_their_bonuses() {
     } else {
         panic!("no Lay on Hands");
     }
+}
+
+#[test]
+fn taldramir_has_the_final_stage_healing_and_spell_damage() {
+    // This fixture omits both trinkets. Replace its main hand and off hand.
+    let staff = |id| {
+        prepared(
+            &request("holy-priest", &[(12, id), (13, 0)]),
+            Rules::Forever,
+        )
+    };
+    let start = staff(266151);
+    let middle = staff(266152);
+    let end = staff(266153);
+    // The extra Spirit over the first stage adds 0.25 healing and 0.08 spell damage here.
+    for (name, first, second) in [("HealingPower", 12.25, 4.0), ("SpellDamage", 4.08, 1.0)] {
+        let stat = |p: &Value| p["player"]["stats"][name].as_f64().unwrap();
+        assert!((stat(&end) - stat(&start) - first).abs() < 1e-8, "{name}");
+        assert_eq!(stat(&end) - stat(&middle), second, "{name}");
+    }
+    heals(&end);
+}
+
+#[test]
+fn rotmending_rolls_on_each_landed_penance_bolt() {
+    let mut req = request(
+        "holy-priest",
+        &[
+            (4, 286978),
+            (6, 286979),
+            (7, 286980),
+            (8, 271207),
+            (9, 271214),
+        ],
+    );
+    let player = &mut req["raid"]["parties"][0]["players"][0];
+    player["talentsString"] = json!("005205031332011531-03505003");
+    player["rotation"] = json!({"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":1316995},"target":{"type":"Self"}}}}]});
+    req["simOptions"]["iterations"] = json!(200);
+    req["simOptions"]["randomSeed"] = json!(42);
+    let prep = prepared(&req, Rules::Forever);
+    let prepared = serde_json::from_value(prep).unwrap();
+    check_prepared(&prepared).unwrap();
+    let result = simulate_prepared(&prepared).unwrap().result;
+    let total = |id, key: &str| -> f64 {
+        result["raidMetrics"]["parties"][0]["players"][0]["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a["id"]["spellId"] == id)
+            .flat_map(|a| a["targets"].as_array().unwrap())
+            .map(|t| t[key].as_f64().unwrap_or_default())
+            .sum()
+    };
+    let bolts = ["hits", "crits", "ticks", "critTicks"]
+        .iter()
+        .map(|key| total(1316995, key))
+        .sum::<f64>();
+    assert!(bolts > 4000.0, "{bolts}");
+    let procs = total(1321586, "casts");
+    let ticks = total(1321586, "ticks");
+    let crits = total(1321586, "critTicks");
+    assert!(
+        crits > 0.0 && ticks + crits < 5.0 * procs && ticks + crits > 3.5 * procs,
+        "{ticks} + {crits} ticks in {procs} procs"
+    );
+    assert_eq!(total(1321586, "hits") + total(1321586, "crits"), 0.0);
+    let gross = total(1321586, "healing") + total(1321586, "overhealing");
+    assert!(
+        (gross - ticks * 40.0 - crits * 60.0).abs() < 1e-6,
+        "{gross} over {ticks} ticks and {crits} crits"
+    );
+    // About 4% per bolt, with the two second cooldown shared across bolts.
+    assert!(
+        (0.029..0.05).contains(&(procs / bolts)),
+        "{procs} / {bolts}"
+    );
+}
+
+#[test]
+fn siphon_the_grave_restores_mana_after_crossing_fifteen_percent() {
+    let pieces = [
+        (4, 286978),
+        (6, 286979),
+        (7, 286980),
+        (8, 271207),
+        (9, 271214),
+    ];
+    for (count, areas, amount) in [
+        (3, json!([]), 0.0),
+        (4, json!([]), 20.0),
+        (4, json!(["AreaTypeSnowy"]), 20.0),
+        (4, json!(["AreaTypeHaunted"]), 40.0),
+        (4, json!(["AreaTypeWasteland"]), 40.0),
+        (5, json!(["AreaTypeWasteland", "AreaTypeHaunted"]), 40.0),
+    ] {
+        let mut req = request("holy-priest", &pieces[..count]);
+        req["encounter"]["areaTypes"] = areas;
+        req["encounter"]["duration"] = json!(180);
+        req["encounter"]["durationVariation"] = json!(0);
+        req["raid"]["parties"][0]["players"][0]["rotation"] = json!({"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":10917},"target":{"type":"Self"}}}}]});
+        let prep = prepared(&req, Rules::Forever);
+        let result = heals(&prep);
+        let mana = result["raidMetrics"]["parties"][0]["players"][0]["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"]["spellId"] == 1321558);
+        if count < 4 {
+            assert!(mana.is_none());
+        } else {
+            let mana = mana.expect("Siphon the Grave");
+            assert_eq!(mana["events"], 200);
+            assert_eq!(mana["gain"].as_f64().unwrap(), amount * 200.0);
+        }
+    }
+}
+
+#[test]
+fn viper_requires_four_pieces_and_damage_taken() {
+    let pieces = [(4, 6473), (6, 10413), (7, 10412), (8, 10410)];
+    for count in [3, 4] {
+        let prep = prepared(
+            &request("restoration-druid", &pieces[..count]),
+            Rules::Forever,
+        );
+        let regen = effects(&prep, "threshold_regen");
+        assert_eq!(regen.len(), usize::from(count == 4));
+        if let Some(r) = regen.first() {
+            assert_eq!(r["health"], 20.0);
+            assert_eq!(r["mana"], 20.0);
+            assert_eq!(r["ticks"], 5);
+            assert_eq!(r["threshold"], 0.25);
+        }
+        let result = heals(&prep);
+        assert!(
+            !result["raidMetrics"]["parties"][0]["players"][0]["resources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["id"]["spellId"] == 1291797
+                    && r["events"].as_f64().unwrap_or_default() > 0.0)
+        );
+    }
+}
+
+#[test]
+fn prayer_of_healing_rolls_rotmending_for_each_recipient_with_one_shared_cooldown() {
+    let mut req = request(
+        "holy-priest",
+        &[
+            (4, 286978),
+            (6, 286979),
+            (7, 286980),
+            (8, 271207),
+            (9, 271214),
+        ],
+    );
+    req["raid"]["parties"][0]["players"][0]["rotation"] = json!({"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":10961},"target":{"type":"Self"}}}}]});
+    req["simOptions"]["iterations"] = json!(200);
+    req["simOptions"]["randomSeed"] = json!(42);
+    let prep = prepared(&req, Rules::Forever);
+    let prepared = serde_json::from_value(prep).unwrap();
+    check_prepared(&prepared).unwrap();
+    let result = simulate_prepared(&prepared).unwrap().result;
+    let casts = |id: i64| -> f64 {
+        result["raidMetrics"]["parties"][0]["players"][0]["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a["id"]["spellId"] == id)
+            .flat_map(|a| a["targets"].as_array().unwrap())
+            .map(|t| t["casts"].as_f64().unwrap_or_default())
+            .sum()
+    };
+    // Five rolls of 8%, stopping on the first success.
+    let count = casts(10961);
+    let procs = casts(1321586);
+    assert!(
+        count > 500.0 && (0.29..0.39).contains(&(procs / count)),
+        "{procs} for {count}"
+    );
 }

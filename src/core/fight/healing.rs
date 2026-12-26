@@ -407,7 +407,13 @@ impl<A: Agent> Fight<A> {
     /// Go outcomeHealingCrit's chance: spell crit and the spell's bonus, without an attack table.
     pub(crate) fn heal_crit_chance(&self, spell: SpellId) -> f64 {
         let state = &self.spells[spell];
-        (self.unit(state.caster).powers.spell_crit_percent + state.bonus_crit_percent) / 100.0
+        let bonus = if state.caster == Side::Player {
+            self.healing_target_crit_bonus()
+        } else {
+            0.0
+        };
+        (self.unit(state.caster).powers.spell_crit_percent + state.bonus_crit_percent + bonus)
+            / 100.0
             + self.heal_crit_bonus
     }
 
