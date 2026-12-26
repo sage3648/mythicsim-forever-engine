@@ -3310,10 +3310,10 @@ the Go goldens and exporter uses. The departures:
     coefficient, both rows restated from the client. Skyshatter's dummy of 3 triples it when every
     target is Dragonkin; "Winged" is no creature type. Yjn'raathma's "In Snowy areas" Fire has no
     effect in its row, and no fight here is in a snowy area.
-  - Not modelled: Totem of The Undergrove's Stormstrike cooldown on Shocks against Undead
-    (1307208, a dummy aura of -500 with no spell class mask, in the shape of Totem of Elders'),
-    Seed of Eternity's use (1308118, healing received, which changes no damage, threat or mana)
-    and Venomclasp Gauntlets' poison removal on a heal (1308911). The items are worn without them.
+  - Totem of The Undergrove (1307208, a dummy aura of -500 without a spell class mask)
+    reduces Stormstrike on Shock casts against Undead. See the relic tests below.
+    Seed of Eternity's healing received on use (1308118) and Venomclasp Gauntlets' poison
+    removal on a heal (1308911) are still omitted.
 - Spirit of Eskhandar's two-piece, Humanoid Slaying 30 (1298478, ItemSetSpell 8147: auras 102 and
   131 of 30 on creature type mask 64), is 30 attack power, melee and ranged, when every target is
   a Humanoid, described as a Tier 1 set bonus against a type is (`client_set_effects::VersusBonus`)
@@ -3838,6 +3838,23 @@ hotfixes for `wowf`), which Blizzard has not announced:
 Forever's rules follow both; the reference rules keep the pinned rows. See
 `tests/classes/proc_oil.rs`, `src/prepare/consumes/tests.rs` and
 `tests/forever_enchant_hotfixes_20261209.rs`.
+
+### Relics that reduce a running cooldown, 26 December 2026
+
+- [Libram of the Wild Sky](https://www.wowhead.com/forever/item=278278/libram-of-the-wild-sky)
+  (278278, 1306786) takes one second off the timer shared by Holy Strike ranks when the
+  wearer casts Judgement (20271) on a Beast. Seal damage cannot take another second off.
+  Swift Judgement itself resets Judgement and targets the caster. A subsequent free
+  Judgement still uses 20271.
+- [Totem of The Undergrove](https://www.wowhead.com/forever/item=278440/totem-of-the-undergrove)
+  (278440, 1307208) takes half a second off Stormstrike on Earth, Flame or Frost Shock
+  casts against Undead. The Flame Shock periodic spell does not count.
+
+The rules follow the live Forever tooltips, client rows and the [published game data
+summary](https://github.com/wowsims/forever/issues/964#issuecomment-6921645987).
+The wording specifies casts, so a completed cast counts even if the subsequent hit misses.
+There is no credit when the timer is ready. The missed cast and Swift Judgement cases
+still need direct combat log confirmation. See `tests/forever_relic_cooldowns.rs`.
 
 ### Stormstrike on a Restoration Shaman
 
