@@ -13,6 +13,7 @@ pub(crate) struct HealthRageProc {
     /// Each spell's chance, which an item swap rebuilds for the weapons in the hands.
     pub(crate) chances: Vec<Option<f64>>,
     rng_label: String,
+    require_damage: bool,
     heal_min: f64,
     heal_max: f64,
     rage: f64,
@@ -104,6 +105,7 @@ impl<A: Agent> Fight<A> {
                 Effect::HealthRageProc {
                     rng_label,
                     chances,
+                    require_damage,
                     heal_min,
                     heal_max,
                     rage,
@@ -119,6 +121,7 @@ impl<A: Agent> Fight<A> {
                     self.health_rage_procs.push(HealthRageProc {
                         chances: by_spell(chances, self.spells.len()),
                         rng_label: rng_label.clone(),
+                        require_damage: *require_damage,
                         heal_min: *heal_min,
                         heal_max: *heal_max,
                         rage: *rage,
@@ -187,6 +190,9 @@ impl<A: Agent> Fight<A> {
         result: &SpellResult,
     ) {
         if result.outcome & super::OUTCOME_LANDED == 0 {
+            return;
+        }
+        if self.health_rage_procs[proc].require_damage && result.damage <= 0.0 {
             return;
         }
         let Some(chance) = self.health_rage_procs[proc].chances[spell] else {
@@ -323,5 +329,67 @@ impl<A: Agent> Fight<A> {
         let at = |stacks: i32| armor[(stacks.max(0) as usize).min(armor.len() - 1)];
         let delta = at(new) - at(old);
         self.add_target_armor(target, delta);
+    }
+}
+
+/// A set bonus the player triggers with a mana spend or a damaging hit taken.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ThresholdRegen {
+    pub(crate) on_damage: bool,
+    pub(crate) threshold: f64,
+    pub(crate) cooldown: i64,
+    pub(crate) timer: super::TimerId,
+    pub(crate) period: i64,
+    pub(crate) ticks: i32,
+    pub(crate) mana: Option<(f64, usize)>,
+    pub(crate) health: Option<(f64, usize)>,
+}
+
+impl<A: Agent> Fight<A> {
+    pub(crate) fn check_threshold_regen(&mut self, on_damage: bool, old: f64, new: f64, max: f64) {
+        for proc in 0..self.threshold_regen.len() {
+            let state = self.threshold_regen[proc];
+            if state.on_damage != on_damage || self.now < self.timers[state.timer] {
+                continue;
+            }
+            let limit = max * state.threshold;
+            // Viper checks health after every damaging hit. Siphon requires a crossing.
+            let trigger = if on_damage {
+                new > 0.0 && new <= limit
+            } else {
+                old >= limit && new < limit
+            };
+            if trigger {
+                self.timers[state.timer] = self.now + state.cooldown;
+                self.schedule(
+                    self.now + state.period,
+                    super::PRIORITY_AUTO,
+                    super::Action::ThresholdTick {
+                        proc,
+                        left: state.ticks,
+                    },
+                );
+            }
+        }
+    }
+
+    pub(crate) fn threshold_tick(&mut self, proc: usize, left: i32) {
+        let state = self.threshold_regen[proc];
+        if let Some((amount, metrics)) = state.mana {
+            self.add_mana(amount, metrics);
+        }
+        if let Some((amount, metrics)) = state.health {
+            self.gain_health(amount, metrics);
+        }
+        if left > 1 {
+            self.schedule(
+                self.now + state.period,
+                super::PRIORITY_AUTO,
+                super::Action::ThresholdTick {
+                    proc,
+                    left: left - 1,
+                },
+            );
+        }
     }
 }

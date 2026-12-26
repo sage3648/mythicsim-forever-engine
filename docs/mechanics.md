@@ -1483,11 +1483,15 @@ the Go goldens and exporter uses. The departures:
   under your Rejuvenation", since heals land on whoever needs them), Garments of the Oracle (3:
   a heal's 20% chance to heal the healer for 10% of it), Rotmender's Raiment (5: a heal's cast
   has a chance, at most every 2 seconds, to put up Rotmending's 40 every 3 seconds for 15
-  seconds, counted at once; the chance is 1.6 a minute of the heal's cast time, at least 1.5
-  seconds, so 4% for an instant and 8% for a 3 second cast, and a shield rolls nothing. The
-  trigger row states 100% beside a tooltip that says "a chance"; the rate is counted from public
-  combat logs of 15 to 18 November 2026, 261 procs in 5,230 heal casts of 27 wearers, 1.60 (1.42
-  to 1.79), `validation/2026-11-19-rotmending-rate.json`), The Earthshatterer (4: the party's Mana Spring 25% stronger; 8: Lightning Shield's 15
+  seconds. The chance uses 1.6 procs per minute of the rank's base cast
+  time before talents and haste, with a 1.5 second floor. An instant rolls 4%. Greater Heal
+  (10965) rolls 8% even with Divine Fury. A shield alone cannot trigger it.
+  [EV-0341](https://github.com/wowsims/forever/blob/a9569fa92d06c464d898884086183afc00d1395d/docs/evidence/EV-0341-rotmenders-raiment-proc-rate.md)
+  measured 1,914 procs on 36,544 single-target healing casts through client 1.60.1.71619.
+  The base cast times fit better than the logged times. The estimate of 1.62 agrees with
+  the earlier 1.60 in `validation/2026-11-19-rotmending-rate.json`. See the December 26
+  notes below for channel, party heal and tick behavior),
+  The Earthshatterer (4: the party's Mana Spring 25% stronger; 8: Lightning Shield's 15
   mana per 5 seconds, read as kept up) and Redemption Armor (4: Lay on Hands 12 minutes sooner).
   [Idol of Synthesis](https://www.wowhead.com/forever/item=272429/idol-of-synthesis)
   takes one second off Swiftmend's cooldown for each of the Druid's periodic heals on
@@ -3219,16 +3223,24 @@ the Go goldens and exporter uses. The departures:
   day and the Item rows of client 1.60.1.71427 (269027, 278665, 278670, 278671, 278937, 278941,
   278943, 278945, 278957, 278964, 278966, 278969, 278971, 278975, 278978, 278980, 278981, 279498,
   279499, 279503). Stated numbers apply, attack power and spell damage against a creature type
-  included. Not modelled: the chances on hit of Riftbite (1309191) and Buriza-Do Kyanon (1309005),
-  which no row gives a rate, and Idol of Primal Attraction's longer Rake (1309062), a dummy aura.
-  - Buriza-Do Kyanon's Buriza-Do Spike (1309005: 54 Frost with variance 0.23, the tooltip's 48 to
-    60, on up to 3 chained targets, magic defense) stays out until more than one wearer is logged.
-    Of the 560 public raid reports listed on foreverlogs.gg on 22 December 2026 one has it (4204,
-    Hyjal Summit, one Marksmanship hunter, 75 fights): 540 procs on 3,319 rolled hits (landed
-    Auto, Arcane, Aimed, Sniper and Multi-Shot hits and Serpent Sting casts), 16.3% of them, 3.15
-    a minute of its 3.1 s speed (2.94 to 3.36 over fights), 14.9% in the 18 fights on one target.
-    A proc is one Spike on a lone target and three where another enemy is near (197 and 267 of
-    512 groups of Spikes), 48 of the 1,205 Spikes missed and 23% of the landed ones crit.
+  included. Idol of Primal Attraction's longer Rake (1309062) remains unmodelled.
+  - Riftbite (278665, spell 1309191) rolls for its hand. The 70 Arcane hit with variance
+    0.33 gives 58 to 82. [EV-0316](https://github.com/wowsims/forever/blob/a04b1478e8bd6305b8d318d51195fcb369f7fe2c/docs/evidence/EV-0316-riftbite-proc-rate.md)
+    counts 24,702 procs on 196,980 eligible hits from 172 wearers, 4.18 PPM rounded to
+    4.2. Shield Slam and Shield Bash do not roll. The encounter has no enemy hardcast
+    timeline, so only the ordinary damage applies.
+  - Buriza-Do Kyanon (278957, spell 1309005) deals 48 to 60 Frost (54 with variance 0.23).
+    [EV-0314](https://github.com/wowsims/forever/blob/a04b1478e8bd6305b8d318d51195fcb369f7fe2c/docs/evidence/EV-0314-buriza-do-kyanon-proc-rate-and-chain.md)
+    counts 12,781 chains on 82,444 rolls in single-enemy stretches from 83 hunters,
+    consistent with 3 PPM at 3.1 seconds per shot. Each landed shot (including each enemy
+    hit by Multi-Shot), Serpent Sting application and Summon Hawk cast can start a chain.
+    Each strike rolls spell miss less ranged hit, then ranged crit at magic crit size.
+    One enemy takes one strike. Two enemies give A, B, A. Three or more give A, B, C.
+    The encounter assumes enemies are in reach and resolves the chain together after travel.
+    It has no movement slow or individual jump travel time.
+  - These amounts come from client 1.60.1.71619 ItemEffect 236495 and 236462 and
+    [SpellEffect](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619) rows
+    1338092, 1338093, 1337864 and 1337865. Proc rates are estimates from combat logs.
 - The 30 faction pairs of Premier wrist and waist armor have item level 68 in the December 16
   Forever planner and level 60 tooltips (client 1.60.1.71427). The updated live rows keep the
   original class restrictions. The corresponding Alliance and Horde items give identical stats.
@@ -3268,8 +3280,14 @@ the Go goldens and exporter uses. The departures:
     of the Gods (ItemSet 241). Forever's two-piece is +10 All Resistances and 53 spell damage
     against Dragonkin; the reference's is +15.
   - Dawnbloom Bracers' (278545) healing and damage, "doubled during the Day", are worn at their base amounts.
-  - Not modelled: Blackthorne Boots' (278501) crit below 25% health, Warplate of Burden's (278452)
-    Strength with full bags, Taldramir's (266153) wisp, and the idol's (278460) and libram's
+  - Blackthorne Boots (278501, spell 1306900, client 1.60.1.71619 effects 1334523 and
+    1334524) give six percentage points of crit below 25% target health. Damage uses the
+    encounter's 25% phase. Only an assigned tank has a health ledger for healing crits.
+  - [Taldramir](https://www.wowhead.com/forever/item=266153) is the final staff. At level 60
+    it has item level 72, damage 124 to 186, 11 Stamina, 40 Intellect, 16 Spirit, 188 healing
+    and 62 spell damage. The healing wisp needs a measured rate and targeting rules.
+  - Unmodelled effects include Warplate of Burden's (278452)
+    Strength with full bags and the idol's (278460) and libram's
     (278278) dummy auras.
 - Raid gear refused on 11 and 12 December 2026 (`tests/forever_refusals_20261212.rs`): ten rows
   written by `tools/rust_client_items.py add` from the items' Wowhead Forever tooltips of 12
@@ -3891,3 +3909,28 @@ floor. The spell hit callback excludes misses, heals, periodic ticks and seconda
 This uses the engine's existing cast timing rule. The measurements do not distinguish
 hasted from unhasted cast time. The fifth piece's summon is a separate effect and remains
 unmodelled. The Go reference is unchanged.
+
+## Resource and healing procs, 26 December 2026
+
+- [Darkmoon Card Heroism](https://www.wowhead.com/forever/item=19287) heals 158 to 238 at
+  level 60. The [December 17 hotfix](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/28)
+  doubles its chance only in Strongholds and Cities. Keep the existing estimate of 2 PPM
+  elsewhere. [EV-0291](https://github.com/wowsims/forever/blob/a04b1478e8bd6305b8d318d51195fcb369f7fe2c/docs/evidence/EV-0291-darkmoon-card-heroism-what-rolls-and-the-rate.md)
+  supports requiring melee damage and excluding Thunder Clap and Lacerate.
+- Rotmender's Raiment (2133) at four pieces grants Siphon the Grave. Spell 1321560 triggers
+  1321558 on a spend crossing below 15% mana. It restores 20 mana each second for 10 seconds,
+  doubled in Haunted or Wasteland areas. Embrace of the Viper (162) at four pieces uses
+  1291796 and 1291797. A damaging hit leaving the wearer alive at 25% health or less starts
+  five one-second ticks of 20 health and, for mana users, 20 mana. Both have a five-minute
+  cooldown. The trigger edges follow the tooltips and client rows. Repeated spends while
+  already below 15% have no separate measured trigger. Dream Venom needs a stun model.
+- Rotmending (1321587, 1321586) rolls once per Penance healing bolt and per recipient of
+  Prayer of Healing and Chain Heal. All rolls share the two-second cooldown.
+  [EV-0341](https://github.com/wowsims/forever/blob/a04b1478e8bd6305b8d318d51195fcb369f7fe2c/docs/evidence/EV-0341-rotmenders-raiment-proc-rate.md)
+  counts 276 procs on 5,830 isolated bolts and 38 on 444 Prayer of Healing targets.
+  The existing 1.6 PPM estimate with a 1.5 second minimum gives 4% per bolt. The five
+  three-second ticks heal for 40 or 60 on a crit before modifiers. Ticks past the end of
+  combat do not heal. The simulator treats anonymous applications independently and cannot
+  resolve overwrites on the same ally.
+
+See `tests/healer_gear.rs` and `tests/forever_conditional_trinkets_20261217.rs`.

@@ -553,3 +553,247 @@ fn the_lion_horn_doubles_in_strongholds_and_cities() {
         0.1
     );
 }
+
+#[test]
+fn heroism_doubles_only_the_chance_in_strongholds_and_cities() {
+    let plain = wearing(SHAMAN, 19287);
+    let normal = prepared(&plain);
+    let city = prepared(&with_areas(plain.clone(), &["AreaTypeStrongholdsCities"]));
+    let snow = prepared(&with_areas(plain.clone(), &["AreaTypeSnowy"]));
+    let card = |p: &Value| {
+        effect(
+            p,
+            "health_rage_proc",
+            "trigger_aura",
+            json!("Darkmoon Card: Heroism"),
+        )
+        .clone()
+    };
+    let reference = card(&prepared_with(&plain, Rules::GoReference));
+    assert_eq!(reference["heal_min"], 120.0);
+    assert_eq!(reference["heal_max"], 180.0);
+    let mut expected = card(&normal);
+    assert_eq!(card(&snow), expected);
+    assert_eq!(expected["heal_min"], 158.0);
+    assert_eq!(expected["heal_max"], 238.0);
+    let chances = expected["chances"].as_array_mut().unwrap();
+    assert!(!chances.is_empty());
+    for row in chances {
+        let chance = row["chance"].as_f64().unwrap();
+        assert!(chance > 0.0);
+        row["chance"] = json!(2.0 * chance);
+    }
+    assert_eq!(card(&city), expected);
+}
+
+#[test]
+fn viper_restores_both_resources_only_after_low_health_damage() {
+    for tank in [true, false] {
+        let mut req = request(PALADIN);
+        req["simOptions"]["iterations"] = json!(50);
+        req["simOptions"]["randomSeed"] = json!(42);
+        req["encounter"]["duration"] = json!(90);
+        req["encounter"]["durationVariation"] = json!(0);
+        if !tank {
+            req["raid"]["tanks"] = json!([]);
+        }
+        for (slot, id) in [(4, 6473), (6, 10413), (7, 10412), (8, 10410)] {
+            player(&mut req)["equipment"]["items"][slot] = json!({"id":id});
+        }
+        let sim = simulate(&prepared(&req));
+        let ticks: Vec<_> = sim["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["id"]["spellId"] == 1291797)
+            .collect();
+        if !tank {
+            assert!(ticks.is_empty());
+            continue;
+        }
+        assert_eq!(ticks.len(), 2);
+        assert_ne!(ticks[0]["type"], ticks[1]["type"]);
+        assert_eq!(ticks[0]["events"], ticks[1]["events"]);
+        for r in ticks {
+            let n = r["events"].as_u64().unwrap();
+            assert!(n > 0 && n <= 250);
+            assert_eq!(r["gain"].as_f64().unwrap(), 20.0 * n as f64);
+        }
+    }
+}
+
+#[test]
+fn blackthorne_uses_the_target_phase_only_for_damage() {
+    for fixture in [
+        SHAMAN,
+        "class-tuning-20261204/elemental-shaman",
+        "healers/holy-priest",
+    ] {
+        let mut req = request(fixture);
+        player(&mut req)["equipment"]["items"][9] = json!({"id":278501});
+        let mut prep = prepared(&req);
+        // Hold all other stats and effects constant, including the boots' own stats.
+        for phase in [0.0, 1.0] {
+            for key in [
+                "execute_proportion_90",
+                "execute_proportion_45",
+                "execute_proportion_35",
+                "execute_proportion_25",
+            ] {
+                prep["encounter"][key] = json!(phase);
+            }
+            prep["encounter"]["execute_proportion_20"] = json!(0.0);
+            let mut plain = prep.clone();
+            plain["effects"]
+                .as_array_mut()
+                .unwrap()
+                .retain(|e| e["kind"] != "low_target_crit");
+            let base = simulate(&plain);
+            let boots = simulate(&prep);
+            if phase == 0.0 || fixture == "healers/holy-priest" {
+                assert_eq!(boots, base, "{fixture}");
+            } else {
+                assert!(
+                    boots["dps"]["avg"].as_f64().unwrap() > base["dps"]["avg"].as_f64().unwrap(),
+                    "{fixture}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn riftbite_rolls_on_its_hand_and_hits_for_arcane_damage() {
+    let prep = prepared(&wielding(278665));
+    let proc = prep["effects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| {
+            e["kind"] == "spell_data_damage_proc"
+                && prep["player"]["spells"][e["spell"].as_u64().unwrap() as usize]["action_id"]
+                    ["spell_id"]
+                    == 1309191
+        })
+        .expect("Riftbite");
+    assert_eq!(proc["average"], 70.0);
+    assert_eq!(proc["landed_only"], true);
+    let chances = proc["chances"].as_array().unwrap();
+    assert!(!chances.is_empty());
+    for entry in chances {
+        assert!((entry["chance"].as_f64().unwrap() - 0.126).abs() < 1e-9);
+    }
+    let sim = simulate(&prep);
+    assert!(total(&sim, 1309191, "damage") > 0.0);
+    assert!(total(&sim, 1309191, "crits") > 0.0);
+}
+
+#[test]
+fn buriza_only_returns_to_the_first_enemy_when_there_are_two() {
+    let mut req = request("mage/prepared-v2/production-marksmanship-hunter");
+    for slot in player(&mut req)["equipment"]["items"]
+        .as_array_mut()
+        .unwrap()
+    {
+        if slot["id"] == 16007 {
+            *slot = json!({"id":278957});
+        }
+    }
+    let enemy = req["encounter"]["targets"][0].clone();
+    for n in [1, 2, 3, 4] {
+        req["encounter"]["targets"] = json!(vec![enemy.clone(); n]);
+        let prep = prepared(&req);
+        let proc = prep["effects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| {
+                e["kind"] == "spell_data_damage_proc"
+                    && prep["player"]["spells"][e["spell"].as_u64().unwrap() as usize]["action_id"]
+                        ["spell_id"]
+                        == 1309005
+            })
+            .expect("Buriza-Do Spike");
+        assert_eq!(proc["outcome"], "ranged_spell");
+        assert_eq!(proc["average"], 54.0);
+        assert_eq!(proc["chain"]["targets"], 3);
+        for entry in proc["chances"].as_array().unwrap() {
+            assert!((entry["chance"].as_f64().unwrap() - 0.155).abs() < 1e-9);
+        }
+        let sim = simulate(&prep);
+        let strikes = |field| total(&sim, 1309005, field);
+        let attempts = strikes("hits") + strikes("crits") + strikes("misses");
+        assert!(strikes("damage") > 0.0 && strikes("crits") > 0.0 && attempts > 100.0);
+        if n > 1 {
+            assert_eq!(attempts % 3.0, 0.0);
+        }
+        if n == 2 {
+            let row = sim["actions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|a| a["id"]["spellId"] == 1309005)
+                .unwrap();
+            let mut counts: Vec<_> = row["targets"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|t| {
+                    ["hits", "crits", "misses"]
+                        .iter()
+                        .map(|key| t[key].as_u64().unwrap_or_default())
+                        .sum::<u64>()
+                })
+                .filter(|n| *n > 0)
+                .collect();
+            counts.sort();
+            assert_eq!(counts.len(), 2);
+            assert!(counts[1] > counts[0]);
+        }
+    }
+}
+
+#[test]
+fn buriza_rolls_once_when_summoning_a_hawk_and_never_on_its_swings() {
+    let mut req = request("mage/prepared-v2/production-beast-mastery-hunter");
+    for slot in player(&mut req)["equipment"]["items"]
+        .as_array_mut()
+        .unwrap()
+    {
+        if slot["id"] == 16007 {
+            *slot = json!({"id":278957});
+        }
+    }
+    let mut prep = prepared(&req);
+    let spells = prep["player"]["spells"].clone();
+    let effect = prep["effects"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|e| {
+            e["kind"] == "spell_data_damage_proc"
+                && spells[e["spell"].as_u64().unwrap() as usize]["action_id"]["spell_id"] == 1309005
+        })
+        .unwrap();
+    let cast = effect["on_apply"]["spell"].as_u64().unwrap() as usize;
+    assert_eq!(spells[cast]["action_id"], json!({"spell_id":1293527}));
+    assert!((effect["on_apply"]["chance"].as_f64().unwrap() - 0.155).abs() < 1e-9);
+    // Force the application roll and isolate it from all landed shots.
+    effect["on_apply"]["chance"] = json!(1.0);
+    for c in effect["chances"].as_array_mut().unwrap() {
+        assert_ne!(
+            spells[c["spell"].as_u64().unwrap() as usize]["action_id"]["spell_id"],
+            1293527
+        );
+        c["chance"] = json!(0.0);
+    }
+    let m = simulate(&prep);
+    let count = total(&m, 1293527, "casts");
+    assert!(count > 10.0);
+    let attempts =
+        total(&m, 1309005, "hits") + total(&m, 1309005, "crits") + total(&m, 1309005, "misses");
+    assert!(
+        attempts > 0.0 && attempts <= count && attempts >= count - 20.0,
+        "{attempts} for {count}"
+    );
+}

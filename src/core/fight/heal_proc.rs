@@ -26,6 +26,7 @@ pub(crate) struct HealProc {
     chance: f64,
     /// A trigger spell's own chance, in place of `chance`.
     cast_chances: Vec<Option<f64>>,
+    pub(crate) bolt_spells: Vec<SpellId>,
     spell: SpellId,
     /// The trigger hears casts instead of hits.
     pub(crate) casts: bool,
@@ -34,6 +35,7 @@ pub(crate) struct HealProc {
 /// What the heal spell does: a share of the wearer's maximum health or a rolled amount.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SelfHeal {
+    periodic: Option<crate::contracts::prepared_v2::HealProcTicks>,
     pub(crate) max_health_share: Option<f64>,
     pub(crate) average: f64,
     pub(crate) variance: f64,
@@ -71,6 +73,7 @@ pub(crate) fn heal_on_use(effects: &[Effect], item: i32) -> Option<SelfHeal> {
             average,
             variance,
         } if *item_id == item => Some(SelfHeal {
+            periodic: None,
             max_health_share: *max_health_share,
             average: average.unwrap_or(0.0),
             variance: variance.unwrap_or(0.0),
@@ -100,8 +103,10 @@ pub(crate) fn self_heal(effects: &[Effect], position: usize) -> Option<SelfHeal>
             max_health_share,
             average,
             variance,
+            periodic_heal,
             ..
         } if *spell == position => Some(SelfHeal {
+            periodic: *periodic_heal,
             max_health_share: *max_health_share,
             average: average.unwrap_or(0.0),
             variance: variance.unwrap_or(0.0),
@@ -129,11 +134,18 @@ impl<A: Agent> Fight<A> {
                 require_damage,
                 proc_chance,
                 cast_chances,
+                bolt_spells,
+                periodic_heal,
                 spell,
                 casts,
                 ..
             } = effect
             {
+                if periodic_heal.is_some_and(|ticks| {
+                    ticks.count != 5 || ticks.period_ns != 3 * crate::core::time::NS_PER_SECOND
+                }) {
+                    return Err("invalid periodic healing proc".to_string());
+                }
                 let mut mask = vec![false; self.spells.len()];
                 for &trigger in trigger_spells {
                     if let Some(slot) = mask.get_mut(trigger) {
@@ -157,6 +169,7 @@ impl<A: Agent> Fight<A> {
                     require_damage: *require_damage,
                     chance: *proc_chance,
                     cast_chances: by_spell,
+                    bolt_spells: bolt_spells.clone(),
                     spell: *spell,
                     casts: *casts,
                 });
@@ -212,7 +225,24 @@ impl<A: Agent> Fight<A> {
             Some(share) => self.player_max_health() * share,
             None => self.effect_roll(heal.average, heal.variance),
         };
-        if heal.can_crit {
+        if let Some(ticks) = heal.periodic {
+            let snapshot = amount * (heal.healing.dealt_multiplier * self.healing_dealt_factor);
+            let on_tank = self.healing_assigned_tank();
+            for number in 1..=ticks.count {
+                self.schedule(
+                    self.now + i64::from(number) * ticks.period_ns,
+                    super::PRIORITY_DOT,
+                    super::Action::OtherHealTick {
+                        spell,
+                        snapshot,
+                        healing: heal.healing,
+                        players: 1,
+                        can_crit: heal.can_crit,
+                        on_tank,
+                    },
+                );
+            }
+        } else if heal.can_crit {
             self.calc_and_deal_healing(
                 spell,
                 Side::Player,

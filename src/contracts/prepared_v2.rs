@@ -1918,6 +1918,9 @@ pub struct SpellMana {
 pub struct ProcChain {
     pub targets: i32,
     pub amp: f64,
+    /// A three-hit chain that can jump back to the first of two enemies.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub return_to_first: bool,
 }
 
 /// shared_utils.go `calcMultiTargetDamage` for an area: the row's cap on the targets it hits (zero
@@ -1966,6 +1969,14 @@ pub struct PaladinAuraRank {
 pub struct SwingStrike {
     pub swing: usize,
     pub strike: usize,
+}
+
+/// A proc that heals over time. The exported amount is per tick.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct HealProcTicks {
+    pub count: i32,
+    pub period_ns: i64,
 }
 
 /// A spell a dynamic proc manager hears, by spellbook position, with the chance it rolls.
@@ -3083,6 +3094,9 @@ pub enum Effect {
     /// manager's chance for each spell in `chances` in place of `proc_chance`.
     SpellDataDamageProc {
         trigger_aura: String,
+        /// A separate chance on application, independent of the weapon's landed hits.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on_apply: Option<SpellChance>,
         /// A landed harmful cast rolls on its cast time, with a 1.5 second minimum.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         cast_time_ppm: Option<f64>,
@@ -3222,6 +3236,11 @@ pub enum Effect {
         /// priced on each cast's time (Rotmender's Raiment's Rotmending under Forever's rules).
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         cast_chances: Vec<SpellChance>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        periodic_heal: Option<HealProcTicks>,
+        /// Spells that roll on each recipient or healing bolt instead of on cast completion.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        bolt_spells: Vec<usize>,
         spell: usize,
         can_crit: bool,
         healing_dealt_multiplier: f64,
@@ -3256,6 +3275,8 @@ pub enum Effect {
         trigger_aura: String,
         rng_label: String,
         chances: Vec<SpellChance>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        require_damage: bool,
         heal_min: f64,
         heal_max: f64,
         rage: f64,
@@ -3989,6 +4010,21 @@ pub enum Effect {
         item_id: i32,
         aura: String,
         changes: Vec<SpellModChange>,
+    },
+    /// Critical chance in percentage points against a target below 25% health.
+    LowTargetCrit {
+        percent: f64,
+    },
+    /// Forever set bonuses that restore resources on a low mana crossing or a hit at low health.
+    ThresholdRegen {
+        on_damage: bool,
+        threshold: f64,
+        cooldown_ns: i64,
+        ticks: i32,
+        period_ns: i64,
+        mana: f64,
+        health: f64,
+        metrics_action_id: ActionId,
     },
     /// MythicSim's healer sims under Forever's rules: a listener on the player's casts that
     /// restores mana a spell batch window later, as Sudden Insight, Idol of Longevity or The
@@ -6161,6 +6197,8 @@ impl Effect {
             Effect::SpellDataStatProc { .. } => "spell_data_stat_proc",
             Effect::SpellCostAuraOnUse { .. } => "spell_cost_aura_on_use",
             Effect::SpellModAuraOnUse { .. } => "spell_mod_aura_on_use",
+            Effect::LowTargetCrit { .. } => "low_target_crit",
+            Effect::ThresholdRegen { .. } => "threshold_regen",
             Effect::ManaOnCast { .. } => "mana_on_cast",
             Effect::StackingCdOnUse { .. } => "stacking_cd_on_use",
             Effect::ShieldOnHeal { .. } => "shield_on_heal",

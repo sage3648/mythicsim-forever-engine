@@ -705,6 +705,29 @@ impl<A: Agent> Fight<A> {
         }
     }
 
+    pub(crate) fn healing_assigned_tank(&self) -> bool {
+        self.friendly.current.is_none()
+            && self.tank_role.as_deref().is_some_and(|role| role.on_tank)
+    }
+
+    /// Unassigned healing and anonymous allies have no health ledger. Never substitute
+    /// the boss's health or the healer's own health for theirs.
+    pub(crate) fn healing_target_crit_bonus(&self) -> f64 {
+        if self.low_target_crit != 0.0
+            && self.friendly.current.is_none()
+            && self.tank_role.as_deref().is_some_and(|role| {
+                role.on_tank
+                    && role
+                        .healing
+                        .as_ref()
+                        .is_some_and(|(ledger, _)| ledger.borrow().below_quarter())
+            })
+        {
+            return self.low_target_crit;
+        }
+        0.0
+    }
+
     /// A heal of `amount` on the player, as the healer's own fight computed it, when it lands on
     /// the assigned tank: what heals is the tank's missing health at most, and the rest is
     /// overhealing, in place of the share real healers overheal. Answers what heals and what
@@ -748,6 +771,8 @@ impl<A: Agent> Fight<A> {
 pub(crate) struct TankLedger {
     /// Maximum health less current health, from the iteration's hits and the healing that landed.
     missing: f64,
+    /// Maximum health at the most recent hit, for heals with a health threshold.
+    max_health: f64,
     /// The iteration's damage taken.
     damage: f64,
     /// Each assigned healer's healing that landed and healing that overhealed this iteration.
@@ -769,6 +794,7 @@ impl TankLedger {
     /// An iteration starts: the tank is at full health and nothing has landed.
     pub(crate) fn reset(&mut self) {
         self.missing = 0.0;
+        self.max_health = 0.0;
         self.damage = 0.0;
         self.healers
             .iter_mut()
@@ -779,7 +805,12 @@ impl TankLedger {
     /// The tank took `damage`; its health cannot be missing more than `max_health`.
     fn hit(&mut self, damage: f64, max_health: f64) {
         self.damage += damage;
+        self.max_health = max_health;
         self.missing = (self.missing + damage).min(max_health);
+    }
+
+    fn below_quarter(&self) -> bool {
+        self.missing > 0.75 * self.max_health
     }
 
     /// Healer `slot`'s heal of `amount` at `time`: the missing health it fills lands, the rest
@@ -807,4 +838,19 @@ impl TankLedger {
     pub(crate) fn iteration(&self) -> (f64, &[(f64, f64)]) {
         (self.damage, &self.healers)
     }
+}
+
+#[test]
+fn assigned_crit_threshold_uses_health_before_the_heal() {
+    let ledger = TankLedger::new(1);
+    let mut tank = ledger.borrow_mut();
+    tank.hit(750.0, 1000.0);
+    assert!(!tank.below_quarter());
+    tank.hit(1.0, 1000.0);
+    assert!(tank.below_quarter());
+    tank.heal(0, 0, 1.0);
+    assert!(!tank.below_quarter());
+    tank.hit(10.0, 1000.0);
+    tank.reset();
+    assert!(!tank.below_quarter());
 }

@@ -301,8 +301,9 @@ impl HealBook {
                     self.bonus_healing_taken,
                     share * past_first,
                 );
-                fight.heal_on_tank(false);
                 fight.heal_crit_bonus = 0.0;
+                fight.on_healing_bolt(heal.spell);
+                fight.heal_on_tank(false);
                 if let (Some(absorb), true) = (heal.crit_shield, result.outcome == OUTCOME_CRIT) {
                     fight.deal_shield(heal.spell, absorb);
                 }
@@ -372,6 +373,7 @@ impl HealBook {
                     // Deactivating the old aura below already deals its tick if due now.
                     if at > fight.now {
                         let tick = super::Action::OtherHealTick {
+                            on_tank: false,
                             spell: heal.spell,
                             snapshot: size,
                             healing,
@@ -564,6 +566,9 @@ impl HealBook {
         for _ in 0..self.tick_players(dot) {
             fight.heal_on_tank(on_tank);
             let (crit, gross) = fight.deal_heal_tick(spell, snapshot, healing, can_crit);
+            if channel.is_some() {
+                fight.on_healing_bolt(spell);
+            }
             fight.heal_on_tank(false);
             if let (true, Some(heal)) = (crit, channel) {
                 Self::shield_crit(fight, heal, gross, true);

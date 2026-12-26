@@ -12,7 +12,10 @@ use super::{melee::PhysicalOutcome, Agent, Fight, Outcome, Side, SpellId, SpellR
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum HitTable {
     /// The magic hit table, with the crit roll unless the client bars the spell from critting.
-    Magic { can_crit: bool },
+    Magic {
+        can_crit: bool,
+    },
+    RangedSpell,
     /// A melee special or ranged attack table, which keeps the school's partial resist.
     Physical(PhysicalOutcome),
     /// No table: a hit that always lands and cannot crit, as the damage of a Proc Trigger Damage
@@ -41,6 +44,7 @@ impl HitTable {
                     count: true,
                 }))
             }
+            Some("ranged_spell") if can_crit => Ok(Self::RangedSpell),
             Some("ranged_hit_and_crit") => Ok(Self::Physical(PhysicalOutcome::RangedHitAndCrit {
                 count: true,
             })),
@@ -114,7 +118,7 @@ struct Area {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ProcDamage {
     direct: Option<Direct>,
-    chain: Option<(usize, f64)>,
+    chain: Option<(usize, f64, bool)>,
     area: Option<Area>,
     periodic: Option<Periodic>,
     /// The hit roll a damage over time without a direct hit makes when it is applied.
@@ -176,7 +180,7 @@ impl ProcDamage {
                 usize::try_from(chain.targets)
                     .ok()
                     .filter(|targets| *targets > 1)
-                    .map(|targets| (targets, chain.amp))
+                    .map(|targets| (targets, chain.amp, chain.return_to_first))
                     .ok_or_else(|| format!("a chain of {} targets", chain.targets))
             })
             .transpose()?;
@@ -224,6 +228,9 @@ impl<A: Agent> Fight<A> {
         table: HitTable,
     ) -> SpellResult {
         match table {
+            HitTable::RangedSpell => {
+                self.calc_damage_with(spell, target, base, Outcome::RangedSpell)
+            }
             HitTable::Magic { can_crit: true } => self.calc_damage(spell, target, base),
             HitTable::Magic { can_crit: false } => self.calc_damage_hit_only(spell, target, base),
             HitTable::Physical(outcome) => self.calc_physical_damage(spell, target, base, outcome),
@@ -301,12 +308,16 @@ impl<A: Agent> Fight<A> {
             }
             return;
         };
-        if let Some((targets, amp)) = params.chain {
+        if let Some((targets, amp, return_to_first)) = params.chain {
             // `calcMultiTargetDamage` for a chain: a roll for each target, scaled by what the
             // jumps before it kept, every hit calculated before any is dealt.
             let mut keep = 1.0;
             let mut results = Vec::with_capacity(targets);
-            for side in self.cleave_targets(target, targets) {
+            let mut sides = self.cleave_targets(target, targets);
+            if return_to_first && targets == 3 && sides.len() == 2 {
+                sides.push(target);
+            }
+            for side in sides {
                 let base = self.roll_direct(spell, direct) * keep;
                 keep *= amp;
                 results.push(self.calc_proc_hit(spell, side, base, direct.table));

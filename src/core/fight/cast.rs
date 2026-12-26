@@ -1380,6 +1380,9 @@ impl<A: Agent> Fight<A> {
         let unit = self.unit_mut(side);
         unit.mana = new;
         unit.mana_spent += amount;
+        if side == Side::Player && !self.threshold_regen.is_empty() {
+            self.check_threshold_regen(false, old, new, max);
+        }
     }
 
     /// Go `Unit.ManaTick` for a pet, whose regeneration has no attribution in scope.

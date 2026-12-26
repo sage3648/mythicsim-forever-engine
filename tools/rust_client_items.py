@@ -786,7 +786,7 @@ UNSTATED_PROC = [
         # The Barrow Deeps' last drops, listed since 16 December 2026 (client 1.60.1.71427).
         # Riftbite 278665 (1309191: 70 Arcane, variance 0.33) and Buriza-Do Kyanon 278957 (1309005:
         # 54 Frost, variance 0.23, up to 3 targets) are chances on hit (ItemEffect trigger type 2)
-        # with no SpellAuraOptions row and no chance in the tooltip, so no row states a rate.
+        # with no rate in the tooltip. See docs/mechanics.md for the measured rates.
         "Chance on hit: Deal 58 to 82 Arcane damage to the target. Deals 3 times as much damage "
         "if the target is casting.",
         "Chance on hit: Deal 48 to 60 Frost damage and slow movement speed by 40% for 5 sec. "
@@ -796,8 +796,7 @@ UNSTATED_PROC = [
         "Equip: Shred damage extends the duration of your Rake on the target by 1 sec. Against "
         "Demons, this duration is extended by an additional 2 sec.",
         # The other raid pieces of level 60 that Wowhead lists by 16 December 2026. Blackthorne Boots
-        # 278501 (1306900): a crit aura for targets below 25% health, and a healer's targets have no
-        # simulated health here.
+        # 278501 (1306900) uses target health when known. See export_items.rs.
         "Equip: Improves your chance to get a critical strike or heal by 6.0% against targets below "
         "25% Health.",
         # Warplate of Burden 278452 (1307760): a dummy aura for a full inventory, which no request states.

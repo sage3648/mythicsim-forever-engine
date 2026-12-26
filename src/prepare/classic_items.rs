@@ -322,18 +322,25 @@ fn burst_of_knowledge(env: &mut Environment) {
     add_mana_cooldown(env, spell);
 }
 
-/// Darkmoon Card: Heroism: equip: sometimes heals bearer of 120 to 180 damage when damaging an
-/// enemy in melee (23682). The rate is master's PPM.
+/// Darkmoon Card: Heroism (19287). The December 17 Forever hotfix limits the doubled
+/// chance to Strongholds and Cities. Keep the existing base rate for other areas.
 fn darkmoon_card_heroism(env: &mut Environment) {
     let unit = env.player;
+    let ppm = if env.sim.rules == super::sim::Rules::Forever
+        && super::shared_auras::in_area(env, super::spelldata::area::AreaType::StrongholdsCities)
+    {
+        4.0
+    } else {
+        2.0
+    };
     // Go `NewLegacyPPMManager`, which an item swap rebuilds for the weapons in the hands.
     let dpm = Rc::new(
         env.sim
-            .new_ppm_manager(unit, 2.0, ProcMask::MELEE)
+            .new_ppm_manager(unit, ppm, ProcMask::MELEE)
             .rebuilt_by_swap(
                 &env.sim,
                 unit,
-                super::item_swap::ManagerChance::Ppm(2.0),
+                super::item_swap::ManagerChance::Ppm(ppm),
                 super::item_swap::ManagerMask::Static(ProcMask::MELEE),
             ),
     );
