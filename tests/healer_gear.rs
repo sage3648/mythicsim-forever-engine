@@ -654,12 +654,13 @@ fn rotmending_rolls_on_cast_time_and_no_shield_rolls_it() {
     assert!(close(chance(10929), 0.04), "Renew {:?}", chance(10929));
     assert!(close(chance(401859), 0.04), "Mending {:?}", chance(401859));
     assert!(close(chance(10917), 0.04), "Flash Heal {:?}", chance(10917));
-    // Greater Heal's 2.5 sec with Divine Fury: 1.6 x 2.5 / 60.
+    // Divine Fury shortens Greater Heal to 2.5 sec, but the roll uses its 3 sec row.
     assert!(
-        close(chance(10965), 1.6 * 2.5 / 60.0),
+        close(chance(10965), 0.08),
         "Greater Heal {:?}",
         chance(10965)
     );
+    assert!(close(chance(6064), 0.08), "Heal {:?}", chance(6064));
     // Power Word: Shield heals nothing.
     assert_eq!(chance(10901), None);
     let shield = positions(&forever, &[10901])[0];
@@ -690,6 +691,42 @@ fn rotmending_rolls_on_cast_time_and_no_shield_rolls_it() {
         (0.02..0.07).contains(&share),
         "{rotmending} Rotmending in {heal_casts} heal casts"
     );
+}
+
+/// A talent can shorten a heal. A server hotfix can change its base cast time.
+#[test]
+fn rotmending_uses_the_live_rank_before_cast_time_talents() {
+    let set = [
+        (4, 286978),
+        (6, 286979),
+        (7, 286980),
+        (8, 271207),
+        (9, 271214),
+    ];
+    for (spec, ranks) in [
+        ("restoration-druid", [(25297, 3.5), (1238215, 3.0)]),
+        ("restoration-shaman", [(25357, 3.0), (10623, 2.5)]),
+    ] {
+        let gear = prepared(&request(spec, &set), Rules::Forever);
+        let proc = effects(&gear, "spell_data_heal_proc")
+            .into_iter()
+            .find(|effect| effect["casts"] == true)
+            .unwrap();
+        for (id, seconds) in ranks {
+            let index = positions(&gear, &[id])[0];
+            let roll = proc["cast_chances"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["spell"] == index)
+                .unwrap();
+            let chance = roll["chance"].as_f64().unwrap();
+            assert!(
+                (chance - 1.6 * seconds / 60.0).abs() < 1e-9,
+                "{id}: {chance}"
+            );
+        }
+    }
 }
 
 /// The Earthshatterer (8): Lightning Shield's 15 mana per 5 sec. Redemption Armor (4): Lay on

@@ -825,37 +825,41 @@ fn stacking_stat_auras(env: &Environment) -> Vec<String> {
     labels
 }
 
-/// The mana listeners' effects: Sudden Insight for any spec, and a healer's mana returns.
-/// How often Rotmending (Rotmender's Raiment 5) follows a heal's cast, in procs a minute of cast
-/// time. Its trigger row (1321587) states a ProcChance of 100 beside a tooltip that says "a
-/// chance", and no procs a minute row; public combat logs of 15 to 18 November 2026 (27 wearers,
-/// 261 procs in 5,230 heal casts with all five pieces on) read 1.60 (1.42 to 1.79), an instant's
-/// 3.8% against 7.8% for a 2.5 sec cast, where one flat chance fits far worse.
-/// `validation/2026-11-19-rotmending-rate.json` holds the counts.
+/// Rotmending (set 2133, spell 1321587). The client states a chance without a rate.
+/// The measured 1.62 procs per minute of base cast time agrees with the earlier
+/// 1.60 estimate (docs/mechanics.md).
 pub(crate) const ROTMENDING_PPM: f64 = 1.6;
 
-/// Rotmending's chance on each completed heal cast: the rate over a minute of the spell's cast
-/// time, at least 1.5 sec (an instant's 4%). A shield is no heal to it (Power Word: Shield, 0
-/// procs in 647 casts of the same logs), so a rank whose row only absorbs rolls nothing.
+/// Use the live spell rank before talents or haste. Instants get the 1.5 second
+/// floor. A shield alone had no procs in 2,682 casts.
 fn rotmending_cast_chances(env: &Environment, listener: &ProcTrigger) -> Vec<Value> {
     let book = &env.sim.unit(env.player).spellbook;
     proc_trigger_spells(env, listener)
         .into_iter()
         .filter_map(|position| {
             let spell = env.sim.spell(book[position]);
-            let row = super::spelldata::store::find(spell.action_id.spell_id);
+            let id = spell.action_id.spell_id;
+            let row = super::hotfix_113554::hotfixed(id)
+                .unwrap_or_else(|| super::spelldata::store::find(id));
             let shield_only = !row.absorb_effect().is_nil()
                 && row.heal_effect().is_nil()
                 && row.periodic_effect().is_nil();
             if shield_only {
                 return None;
             }
-            let seconds = (spell.default_cast.cast_time as f64 / SECOND as f64).max(1.5);
+            // Some triggered heals have no client row. Keep their registered cast time.
+            let base = if row.id == 0 {
+                spell.default_cast.cast_time
+            } else {
+                row.cast_time()
+            };
+            let seconds = (base as f64 / SECOND as f64).max(1.5);
             Some(json!({"spell": position, "chance": ROTMENDING_PPM * seconds / 60.0}))
         })
         .collect()
 }
 
+/// The mana listeners' effects: Sudden Insight for any spec, and a healer's mana returns.
 fn mana_on_cast_effects(env: &Environment) -> Vec<Value> {
     let unit = env.player;
     let book = &env.sim.unit(unit).spellbook;
