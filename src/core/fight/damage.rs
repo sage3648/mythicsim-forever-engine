@@ -1409,6 +1409,16 @@ impl<A: Agent> Fight<A> {
             if periodic {
                 self.on_periodic_damage(spell, &result);
             } else {
+                if let Some((triggers, ext)) = &self.dot_extension {
+                    if triggers.contains(&spell)
+                        && result.target.is_target()
+                        && result.landed()
+                        && result.damage > 0.0
+                        && (!ext.critical || result.crit())
+                    {
+                        self.extend_relic_dot(*ext, result.target);
+                    }
+                }
                 self.on_spell_hit(spell, &result);
             }
         }

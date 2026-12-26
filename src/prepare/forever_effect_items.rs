@@ -51,8 +51,7 @@
 //!   (278461) are chance on hit weapons with no stated rate too, registered the same way: a Frost
 //!   hit of 84 (1306933), whose "In Snowy areas" Fire no row carries and no fight here meets, and
 //!   Skyshatter (1307696), a Nature hit of 51 to 71, both on the magic table. Skyshatter is
-//!   tripled when every target is Dragonkin (`CREATURE_TYPE_DAMAGE_ITEMS`); "Winged" is no
-//!   creature type.
+//!   tripled against Dragonkin or Winged enemies. Both weapons use log rates (EV-0293).
 //! - Dreadfrost Saber (274603) is a spell data damage proc (`NewSpellDataDamageProc`), as Fiery
 //!   Plate Gauntlets' "Adds 4 fire damage to your weapon attack" is in the reference: its equip
 //!   aura (1294939) hears the wearer's landed main hand melee hits and casts a Frost hit of 1
@@ -531,7 +530,7 @@ pub(crate) fn every_target_is(env: &Environment, kinds: &[&str]) -> bool {
 }
 
 /// The procs and chance on hit items that deal more to some creature types or families.
-pub(crate) const CREATURE_TYPE_DAMAGE_ITEMS: [CreatureTypeDamageItem; 14] = [
+pub(crate) const CREATURE_TYPE_DAMAGE_ITEMS: [CreatureTypeDamageItem; 16] = [
     CreatureTypeDamageItem {
         // Lightcrest Hammer's Smite (1299631): "Deals 2 times as much damage to Undead." The 2 is
         // the row's second effect (SpellEffect 1323966, a dummy with base points 2), which the
@@ -584,11 +583,22 @@ pub(crate) const CREATURE_TYPE_DAMAGE_ITEMS: [CreatureTypeDamageItem; 14] = [
     CreatureTypeDamageItem {
         // Secare'alas, Edge of Shattering Skies' Skyshatter (1307696): "Deals 3 times as much
         // damage to Dragonkin and Winged enemies." The 3 is the row's second effect (SpellEffect
-        // 1335901, a dummy with base points 3, client 1.60.1.71309). "Winged" is no creature type
-        // a request can name, so only Dragonkin is read.
+        // 1335901, a dummy with base points 3, client 1.60.1.71309).
         item_id: 278461,
         spell_id: 1307696,
-        creature_types: &["MobTypeDragonkin"],
+        creature_types: &["MobTypeDragonkin", "CreatureFamilyWinged"],
+        multiplier: 3.0,
+    },
+    CreatureTypeDamageItem {
+        item_id: PRISM_OF_DUALITY,
+        spell_id: 1308131,
+        creature_types: &["CreatureFamilyElf"],
+        multiplier: 3.0,
+    },
+    CreatureTypeDamageItem {
+        item_id: PRISM_OF_DUALITY,
+        spell_id: 1308132,
+        creature_types: &["CreatureFamilyElf"],
         multiplier: 3.0,
     },
     CreatureTypeDamageItem {
@@ -860,21 +870,18 @@ pub(crate) fn seated_drink_item(item: i32) -> bool {
 /// one, as a fight's targets are of one type (Serpentbane Crown's use reads its Beasts the same
 /// way).
 pub(crate) fn apply_creature_type_damage(env: &mut Environment, item: i32) {
-    let Some(versus) = CREATURE_TYPE_DAMAGE_ITEMS
+    for versus in CREATURE_TYPE_DAMAGE_ITEMS
         .iter()
-        .find(|versus| versus.item_id == item)
-    else {
-        return;
-    };
-    if !every_target_is(env, versus.creature_types) {
-        return;
+        .filter(|v| v.item_id == item)
+    {
+        if every_target_is(env, versus.creature_types) {
+            let spell = env
+                .sim
+                .get_spell(env.player, &ActionId::spell(versus.spell_id))
+                .expect("the item registered its damage spell");
+            env.sim.spell_mut(spell).damage_multiplier *= versus.multiplier;
+        }
     }
-    let unit = env.player;
-    let spell = env
-        .sim
-        .get_spell(unit, &ActionId::spell(versus.spell_id))
-        .expect("the chance on hit registered its spell");
-    env.sim.spell_mut(spell).damage_multiplier *= versus.multiplier;
 }
 
 /// The items whose equip effect raises the Feral Combat skill, by item and amount.

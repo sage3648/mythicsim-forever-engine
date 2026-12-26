@@ -3297,6 +3297,14 @@ pub enum Effect {
         aura: String,
         per_stack: f64,
     },
+    /// A Forever relic changes the end of an existing dot on the enemy hit.
+    ExtendDotOnHit {
+        triggers: Vec<usize>,
+        dot_spell: usize,
+        critical: bool,
+        extend_ns: i64,
+        cap_ns: i64,
+    },
     /// items_trinkets.go Mark of the Champion (Forever's rules, targets of its mob types): while
     /// the aura holds, the player's attack tables add the bonus. Go's melee attack power reads
     /// `ranged_attack_power`, its ranged attack power the same, and a magic spell's bonus damage
@@ -6097,6 +6105,7 @@ impl Effect {
             Effect::EnergyProc { .. } => "energy_proc",
             Effect::BattleSquawk { .. } => "battle_squawk",
             Effect::SpeedAura { .. } => "speed_aura",
+            Effect::ExtendDotOnHit { .. } => "extend_dot_on_hit",
             Effect::MobTypeBonus { .. } => "mob_type_bonus",
             Effect::HealthRegenAura { .. } => "health_regen_aura",
             Effect::OilOfImmolation { .. } => "oil_of_immolation",

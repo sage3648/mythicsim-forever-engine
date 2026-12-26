@@ -30,6 +30,23 @@ pub(crate) fn new_target(sim: &mut Sim, options: &Message, index: i32) -> Result
             unit.creature_families.push(family);
         }
     }
+    if sim.rules == super::sim::Rules::Forever {
+        // EV-0297 and EV-0323. Exclude NPCs with both normal and tripled hits,
+        // including Blackthorne, who only takes Skyshatter's bonus in one phase.
+        let family = match options.i32("id") {
+            250071 | 265265 | 259905 | 259906 | 259913 => Some("CreatureFamilyWinged"),
+            250074 | 250085 | 270764 | 253861 | 254161 | 257638 | 254160 | 250083 | 250082
+            | 263294 | 256490 | 265272 | 256506 | 265271 | 270731 | 256481 | 260451 => {
+                Some("CreatureFamilyElf")
+            }
+            _ => None,
+        };
+        if let Some(name) = family {
+            if !unit.creature_families.iter().any(|f| f == name) {
+                unit.creature_families.push(name.to_string());
+            }
+        }
+    }
     unit.stats = Stats::from_proto_array(&options.f64s("stats"));
     unit.reaction_time = BOSS_GCD;
     unit.enabled = true;
