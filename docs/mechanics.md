@@ -3474,7 +3474,10 @@ model sends two in five eligible heals to the Oath holder while the aura
 is active. This assignment estimate applies to Flash of Light, Holy Light
 and Holy Shock. The [December 24 comparison](healing-2026-12-24.md)
 extends the estimate to other level 60 Holy Paladin encounters.
-The spell bonuses and Boundless Light rules are unchanged.
+An explicit `tankHealers` assignment directs all three heals to one tank.
+While the Paladin's Oath is on that target, every cast gets its bonus and
+Holy Shock gets no Boundless Light crit bonus. The tank's missing health
+still caps the healing that lands.
 
 In the opening 300 seconds of nine December 16 Warcraft Logs kills, 12
 Paladins had at least five noncritical rank 6 Flash of Light heals (19943)
