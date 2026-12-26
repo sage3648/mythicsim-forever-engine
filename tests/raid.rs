@@ -1212,6 +1212,55 @@ fn effective(report: &Value, from: u64) -> f64 {
         .unwrap()
 }
 
+/// The Oath is on the heal target. An assignment makes that target the same
+/// tank every time, even if the previous heal filled all its missing health.
+#[test]
+fn an_assigned_paladins_flash_always_reaches_the_oath_holder() {
+    let rolls = |assigned: bool, sworn: bool| {
+        let mut input = healed_tank(&["holy-paladin"], &[assigned], 1);
+        let request = &mut input["request"];
+        request["simOptions"]["debugFirstIteration"] = json!(true);
+        request["encounter"]["duration"] = json!(60);
+        request["encounter"]["durationVariation"] = json!(0);
+        let rotation = &mut request["raid"]["parties"][0]["players"][1]["rotation"];
+        if !sworn {
+            rotation["prepullActions"] = json!([]);
+        }
+        rotation["priorityList"] = json!([{"action":{"castSpell":{
+            "spellId":{"spellId":19943}, "target":{"type":"Self"}
+        }}}]);
+        let report = run(&input);
+        report["result"]["logs"]
+            .as_str()
+            .unwrap()
+            .lines()
+            .filter(|line| line.contains("{SpellID: 19943} [DEBUG]"))
+            .map(|line| {
+                line.split_once("BaseHealing:")
+                    .unwrap()
+                    .1
+                    .split(',')
+                    .next()
+                    .unwrap()
+                    .parse::<f64>()
+                    .unwrap()
+            })
+            .collect::<Vec<_>>()
+    };
+
+    // The rank's roll varies by much less than the level 60 bonus of 350.
+    // Base healing is before crits and before the tank's overhealing cap.
+    let bare = rolls(true, false);
+    assert!(bare.len() > 10);
+    let cutoff = bare[0] + 175.0;
+    let assigned = rolls(true, true);
+    let spread = rolls(false, true);
+    assert!(assigned.len() > 10);
+    assert!(assigned.iter().all(|&heal| heal > cutoff), "{assigned:?}");
+    assert!(spread.iter().any(|&heal| heal > cutoff));
+    assert!(spread.iter().any(|&heal| heal < cutoff));
+}
+
 /// Two casts at zero and four seconds, with at least one tick before the refresh.
 #[test]
 fn refreshing_a_druids_periodic_heal_on_the_assigned_tank_replaces_it() {

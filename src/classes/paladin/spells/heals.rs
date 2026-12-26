@@ -133,13 +133,13 @@ impl Heals {
             }
             _ => {}
         }
-        // Oath of Light (Forever's rules): while the Oath is up, the heal reaches the Oath's
-        // holder or another player (`OathOfLight::holder_share`). The holder's heal adds the flat
-        // bonus, before spell power; any other player's Holy Shock heal has Boundless Light's
+        // An assigned tank is the one heal target and holds the active Oath. Only a healer
+        // spreading casts across allies rolls for the holder. The holder's heal adds the flat
+        // bonus before spell power. Any other player's Holy Shock heal has Boundless Light's
         // crit, which the Oath's aura took off.
         let mut unsworn_crit = 0.0;
         if let Some(oath) = fight.agent.oath.filter(|oath| oath.on(fight, target)) {
-            if fight.random("Oath of Light") < oath.holder_share {
+            if fight.has_assigned_tank() || fight.random("Oath of Light") < oath.holder_share {
                 amount += match rank.kind {
                     HealKind::HolyLight => oath.holy_light,
                     HealKind::FlashOfLight => oath.flash_of_light,
