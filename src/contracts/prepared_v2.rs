@@ -3291,6 +3291,12 @@ pub enum Effect {
         health: f64,
         metrics_action_id: ActionId,
     },
+    /// A cast against a matching enemy shortens an already running cooldown.
+    ReduceCooldownOnCast {
+        triggers: Vec<usize>,
+        cooldown_spell: usize,
+        reduction_ns: i64,
+    },
     /// Oil of Immolation (MythicSim Rust only, client 70707 item 8956): the character uses the oil
     /// `prepot_ns` before the pull and again as its `aura` ends, and each of the aura's `ticks`
     /// periods casts the tick `spell` (a Fire hit of `damage` on every target) if the player
@@ -6144,6 +6150,7 @@ impl Effect {
             Effect::ExtendDotOnHit { .. } => "extend_dot_on_hit",
             Effect::MobTypeBonus { .. } => "mob_type_bonus",
             Effect::HealthRegenAura { .. } => "health_regen_aura",
+            Effect::ReduceCooldownOnCast { .. } => "reduce_cooldown_on_cast",
             Effect::OilOfImmolation { .. } => "oil_of_immolation",
             Effect::DamageOnUse { .. } => "damage_on_use",
             Effect::ArmorDebuffProc { .. } => "armor_debuff_proc",

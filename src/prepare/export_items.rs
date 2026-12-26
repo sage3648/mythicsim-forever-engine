@@ -3144,6 +3144,7 @@ pub(crate) fn item_proc_effects(env: &Environment, unrepresented: &mut Vec<Strin
     effects.extend(spell_data_stat_proc_effects(env, unrepresented));
     effects.extend(super::forever_tank_procs::export_effects(env));
     effects.extend(super::forever_mana_procs::export_effects(env));
+    effects.extend(relic_cooldown(env, unrepresented));
     effects.extend(energy_proc_effects(env, unrepresented));
     effects.extend(super::healer_gear::export_effects(env, unrepresented));
     // Blackthorne Boots (1306900), against a target below 25% health.
@@ -3153,6 +3154,49 @@ pub(crate) fn item_proc_effects(env: &Environment, unrepresented: &mut Vec<Strin
         effects.push(json!({"kind":"low_target_crit","percent":6.0}));
     }
     effects
+}
+
+/// The tooltip names casts, not hits. Select only the direct player spells, excluding
+/// seal damage, Swift Judgement itself, Flame Shock ticks and Stormstrike's weapon hits.
+fn relic_cooldown(env: &Environment, unrepresented: &mut Vec<String>) -> Option<Value> {
+    if env.sim.rules != super::sim::Rules::Forever {
+        return None;
+    }
+    let item = env.sim.character(env.player).equipment[items::slot::RANGED].id;
+    let (kind, casts, strike, reduction): (&str, &[&str], &str, i64) = match item {
+        278278 => ("MobTypeBeast", &["judgement"], "holy_strike", SECOND),
+        278440 => (
+            "MobTypeUndead",
+            &["earth_shock", "flame_shock_direct", "frost_shock"],
+            "stormstrike_cast",
+            SECOND / 2,
+        ),
+        _ => return None,
+    };
+    if !super::forever_effect_items::every_target_is(env, &[kind]) {
+        return None;
+    }
+    let mut triggers = Vec::new();
+    let mut cooldown_spell = None;
+    for (i, spell) in env.sim.unit(env.player).spellbook.iter().enumerate() {
+        let s = env.sim.spell(*spell);
+        let class =
+            super::export::class_spell_name(env, s.class_spell_mask, &s.action_id, unrepresented);
+        if casts.contains(&class.as_str()) {
+            triggers.push(i);
+        }
+        // Holy Strike's ranks all share one timer.
+        if class == strike {
+            cooldown_spell = Some(i);
+        }
+    }
+    if triggers.is_empty() {
+        return None;
+    }
+    Some(
+        json!({"kind":"reduce_cooldown_on_cast", "triggers":triggers,
+        "cooldown_spell":cooldown_spell?, "reduction_ns":reduction}),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------

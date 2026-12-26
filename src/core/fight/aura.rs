@@ -1377,6 +1377,13 @@ impl<A: Agent> Fight<A> {
                 A::on_apply_effects(self, aura, kind, spell, target);
             }
         }
+        if let Some((casts, timer, by)) = &self.relic_cooldown {
+            if target.is_target() && casts.contains(&spell) && self.timers[*timer] > self.now {
+                // A cast can finish the current cooldown. It cannot bank time on the next one.
+                self.timers[*timer] = (self.timers[*timer] - *by).max(self.now);
+                self.changed(super::reads::TIMERS);
+            }
+        }
     }
 
     /// Go `auraTracker.OnPeriodicDamageDealt` on the caster, which skips no inactive aura, then

@@ -443,7 +443,7 @@ fn describe_dot(sim: &Sim, dot: super::sim::DotId, unit: &str) -> Value {
 }
 
 /// Go `classSpell`.
-fn class_spell_name(
+pub(super) fn class_spell_name(
     env: &Environment,
     mask: i64,
     id: &ActionId,

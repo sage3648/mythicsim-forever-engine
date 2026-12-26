@@ -2178,6 +2178,8 @@ pub(crate) struct Fight<A: Agent> {
     pub(crate) health_regens: Vec<health_regen::HealthRegen>,
     /// The Oil of Immolation, when the character uses it.
     pub(crate) oil: Option<oil_of_immolation::OilOfImmolation>,
+    /// Direct casts, the shared strike timer and time taken off per qualifying cast.
+    relic_cooldown: Option<(Vec<SpellId>, TimerId, i64)>,
     /// Gear procs that stack an armor debuff on the target, by their aura's position.
     pub(crate) armor_debuff_procs: Vec<gear_procs::ArmorDebuffProc>,
     /// Spell data stat procs, by their position among the effects of their kind.
@@ -4597,6 +4599,7 @@ impl<A: Agent> Fight<A> {
             energy_procs: Vec::new(),
             health_regens: Vec::new(),
             oil: None,
+            relic_cooldown: None,
             armor_debuff_procs: Vec::new(),
             eureka: None,
             pets: pet::inert_pets(effects)?,
@@ -5343,6 +5346,25 @@ impl<A: Agent> Fight<A> {
         }
         for effect in effects {
             match effect {
+                Effect::ReduceCooldownOnCast {
+                    triggers,
+                    cooldown_spell,
+                    reduction_ns,
+                } => {
+                    if fight.relic_cooldown.is_some()
+                        || *reduction_ns <= 0
+                        || triggers.is_empty()
+                        || triggers.iter().any(|i| *i >= fight.spells.len())
+                    {
+                        return Err("invalid cooldown reduction on cast".into());
+                    }
+                    let (timer, _) = fight
+                        .spells
+                        .get(*cooldown_spell)
+                        .and_then(|s| s.cd)
+                        .ok_or("strike needs a cooldown")?;
+                    fight.relic_cooldown = Some((triggers.clone(), timer, *reduction_ns));
+                }
                 Effect::Crusader {
                     mh_aura,
                     oh_aura,
