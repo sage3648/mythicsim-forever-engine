@@ -7,8 +7,25 @@ use super::{
     SpellId, PRIORITY_GCD,
 };
 
+#[derive(Clone, Copy)]
+pub(super) struct DotExtension {
+    pub(super) dot: DotId,
+    pub(super) critical: bool,
+    pub(super) extend: i64,
+    pub(super) cap: i64,
+}
+
+impl DotExtension {
+    fn expires(self, now: i64, old: i64) -> i64 {
+        old.saturating_add(self.extend)
+            .min(now.saturating_add(self.cap))
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct Dot {
+    // Only natural expiry after a relic hit can add a tick between scheduled ticks.
+    extended_until: Option<i64>,
     pub(crate) spell: SpellId,
     pub(crate) side: Side,
     pub(crate) aura_label: String,
@@ -78,6 +95,7 @@ impl Dot {
             tick_period: exported.base_tick_length_ns,
             tick_rate: 1.0,
             retimed_at: None,
+            extended_until: None,
             remaining_ticks: exported.base_tick_count,
             ticks_done: 0,
             base_duration_multiplier: exported.base_duration_multiplier,
@@ -147,6 +165,35 @@ impl Dot {
 }
 
 impl<A: Agent> Fight<A> {
+    /// Keep the snapshot and the queued tick. The cap is measured from the hit, so
+    /// an early Fire Nova can even shorten a talented Flame Shock.
+    pub(super) fn extend_relic_dot(&mut self, ext: DotExtension, target: Side) {
+        let dot = self.dot_on(ext.dot, target);
+        let state = &self.dots[dot];
+        let aura = state.aura;
+        let old = self.aura(aura);
+        if aura.side != target || !old.active || old.expires <= self.now {
+            return;
+        }
+        let end = ext.expires(self.now, old.expires);
+        // Aura expiry runs as time advances to an event. Wake at the exact end
+        // even between ticks. A further hit can move that wake back onto the grid.
+        let next = state.tick_next_at;
+        if next.min(old.expires) != next.min(end) {
+            if let Some(handle) = state.tick_action {
+                self.queue.cancel(handle);
+            }
+            let handle = self.schedule(next.min(end), PRIORITY_GCD, Action::DotTick(dot));
+            self.dots[dot].tick_action = Some(handle);
+        }
+        let state = &mut self.dots[dot];
+        state.extended_until = Some(end);
+        let left = (end - state.tick_next_at).max(0);
+        state.remaining_ticks = 1 + ((left + state.tick_period - 1) / state.tick_period) as i32;
+        self.aura_mut(aura).duration = end - self.now;
+        self.refresh_aura(aura);
+    }
+
     /// Go `Dot.Apply`: replace any running copy, snapshot, recompute ticks and activate.
     pub(crate) fn apply_dot(&mut self, dot: DotId) {
         let aura = self.dots[dot].aura;
@@ -161,6 +208,7 @@ impl<A: Agent> Fight<A> {
         // A dot applied anew ticks at its own rate; whatever sped it up says so again.
         state.tick_rate = 1.0;
         state.retimed_at = None;
+        state.extended_until = None;
         state.ticks_done = 0;
         state.remaining_ticks = state.application_ticks(period);
         let duration = state.tick_period * i64::from(state.remaining_ticks);
@@ -189,6 +237,7 @@ impl<A: Agent> Fight<A> {
         // A dot applied anew ticks at its own rate; whatever sped it up says so again.
         state.tick_rate = 1.0;
         state.retimed_at = None;
+        state.extended_until = None;
         state.ticks_done = 0;
         let ticks = state.base_duration() as f64 / state.base_tick_length as f64;
         state.remaining_ticks = ticks.round_ties_even() as i32;
@@ -355,7 +404,8 @@ impl<A: Agent> Fight<A> {
         if let SpellBehavior::Class(behavior) = self.spells[self.dots[dot].spell].behavior {
             A::on_dot_expire(self, dot, behavior);
         }
-        if self.dots[dot].tick_next_at == self.now {
+        let relic_end = self.dots[dot].extended_until.take();
+        if self.dots[dot].tick_next_at == self.now || relic_end == Some(self.now) {
             self.dots[dot].remaining_ticks -= 1;
             self.dots[dot].ticks_done += 1;
             self.tick_once(dot);
@@ -471,7 +521,8 @@ impl<A: Agent> Fight<A> {
                     at = expires - ((expires - self.now - 1) / period) * period;
                 }
             }
-            let handle = self.schedule(at, PRIORITY_GCD, Action::DotTick(dot));
+            let wake = state.extended_until.map_or(at, |end| at.min(end));
+            let handle = self.schedule(wake, PRIORITY_GCD, Action::DotTick(dot));
             let state = &mut self.dots[dot];
             state.tick_action = Some(handle);
             state.tick_next_at = at;

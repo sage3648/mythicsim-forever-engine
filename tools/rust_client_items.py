@@ -768,8 +768,7 @@ UNSTATED_PROC = [
         "Equip: Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage. Deals 3 "
         "times as much damage to Elves. (100ms cooldown)",
         # Totem of Elders 278963: its aura (1308939, ProcChance 100 on harmful spells) holds 1000
-        # and 2000 ms, and no row states how a Flame Shock extended by part of a tick period
-        # ticks. The engine has no damage over time a hit lengthens.
+        # and 2000 ms. The cap and final tick follow EV-0306 (see docs/mechanics.md).
         "Equip: Fire Nova damage extends the duration of your Flame Shock on the target by 1 sec. "
         "Against Beasts, this duration is extended by an additional 2 sec.",
         # Bulwark of Lost Seasons 278216: its aura (1306676, ProcChance 100 on melee and ranged

@@ -2155,6 +2155,7 @@ pub(crate) struct Fight<A: Agent> {
     /// Go `AttackTable.MobTypeBonusStats` from Mark of the Champion: each aura and its ranged
     /// attack power (which Go's melee attack power reads too) and spell damage bonus.
     pub(crate) mob_type_bonuses: Vec<(AuraRef, f64, f64)>,
+    dot_extension: Option<(Vec<SpellId>, dot::DotExtension)>,
     /// Under Forever's rules, the auras whose melee attack power holds against the targets'
     /// type alone, and that attack power.
     pub(crate) mob_type_melee_bonuses: Vec<(AuraRef, f64)>,
@@ -4582,6 +4583,7 @@ impl<A: Agent> Fight<A> {
             revelation: None,
             mob_type_spell_damage: None,
             mob_type_bonuses: Vec::new(),
+            dot_extension: None,
             mob_type_melee_bonuses: Vec::new(),
             damage_procs: Vec::new(),
             apply_damage_procs: Vec::new(),
@@ -5396,6 +5398,36 @@ impl<A: Agent> Fight<A> {
                     ..
                 } if target.mob_type.as_deref() == Some(mob_type.as_str()) => {
                     fight.mob_type_spell_damage = Some((fight.player_aura(aura)?, *spell_damage));
+                }
+                Effect::ExtendDotOnHit {
+                    triggers,
+                    dot_spell,
+                    critical,
+                    extend_ns,
+                    cap_ns,
+                } => {
+                    if fight.dot_extension.is_some()
+                        || triggers.is_empty()
+                        || triggers.iter().any(|i| *i >= fight.spells.len())
+                        || *extend_ns <= 0
+                        || *cap_ns <= 0
+                    {
+                        return Err("invalid relic dot extension".into());
+                    }
+                    let dot = fight
+                        .spells
+                        .get(*dot_spell)
+                        .and_then(|s| s.dot)
+                        .ok_or("relic needs a periodic spell")?;
+                    fight.dot_extension = Some((
+                        triggers.clone(),
+                        dot::DotExtension {
+                            dot,
+                            critical: *critical,
+                            extend: *extend_ns,
+                            cap: *cap_ns,
+                        },
+                    ));
                 }
                 Effect::MobTypeBonus {
                     aura,

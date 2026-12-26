@@ -187,6 +187,10 @@ pub(crate) const CHANCE_ON_HIT_PPM: f64 = 1.08;
 /// Hyjal Summit reports on forever.warcraftlogs.com agrees: 716 procs in 6,400 landed shots, 11.2%
 /// with Serpent Sting left out of the rolled hits, where these reports give 10.5% counted so.
 const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
+    // EV-0293. Yjn'raathma: 5,940 / 68,868 eligible hits (25 wearers, 1.990 PPM).
+    // Secare'alas: 3,331 / 42,863 (20 wearers, 2.914 PPM).
+    (278224, 2.0),
+    (278461, 2.9),
     (9453, 1.8),
     // Vibroblade, EV-0136 (22 December). Excluding hits under Faerie Fire or Curse of
     // Recklessness, 43 wearers gave 1.011 PPM (0.953 to 1.065) on 27,186 eligible hits.

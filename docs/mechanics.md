@@ -3308,25 +3308,22 @@ the Go goldens and exporter uses. The departures:
     `src/data/forever_client_spells.rs`. Its dummy of 3 triples the hit when every target is Undead
     (`CREATURE_TYPE_DAMAGE_ITEMS`, now read for equip damage procs too). Its Power Drain of 98
     takes nothing: a target here has no mana bar.
-  - Not modelled, each a dummy aura (4) the server acts on, whose link to what it does no row
-    states, in the shape of Claymore of Two Moons': Rumination's "Misses with Rumination have a
-    50% chance to strike again" (1306682, modelled since 24 December 2026, below), Prism of Duality's Nature or Arcane hit (1308128; hits 1308131 and 1308132, modelled since
-    24 December 2026, below), Totem of Elders' Flame Shock extension (1308939, 1000 and 2000 ms; the
-    engine has no damage over time a hit lengthens) and Bulwark of Lost Seasons' damage on a block
-    (1306676; four hits in three schools, 1306675 and 1306677 to 1306679, no row states the live
-    season). The items are worn without them. Lines that change nothing in a fight are left out
-    as well: a shorter Disease on the wearer, a charm resistance and a longer melee reach.
+  - The client stores several equip effects as dummy auras. Rumination (1306682) and Prism of
+    Duality (1308128) gained their triggers on 24 December 2026. See the log measurements below
+    for Totem of Elders (1308939) and the Prism's target condition. Bulwark of Lost Seasons
+    (1306676) still lacks a season mapping for its four hits (1306675 and 1306677 to 1306679).
+    Disease duration, charm resistance and melee reach do not change this fight.
 - Gear refused on 11 and 12 December 2026 after those (`tests/forever_refusals_20261213.rs`): six
   rows written the same way, checked against the Item rows of client 1.60.1.71346 (Seed of
   Eternity 278208, Yjn'raathma, Sword of the Still Wind 278224, Leggings of Borrowed Flesh 278436,
   Totem of The Undergrove 278440, Secare'alas, Edge of Shattering Skies 278461, Venomclasp
   Gauntlets 278938).
   - Yjn'raathma and Secare'alas are chance on hit weapons with no stated rate (ItemEffect trigger
-    type 2, no SpellAuraOptions row), registered at the assumed rate as Lightcrest Hammer is
+    type 2, no SpellAuraOptions row), registered at the log rates below
     (`CHANCE_ON_HIT_ITEMS`): a Frost hit of 84 (1306933, missile speed 30) and Skyshatter
     (1307696), a Nature hit of 61 with variance 0.33, both on the magic table with no
     coefficient, both rows restated from the client. Skyshatter's dummy of 3 triples it when every
-    target is Dragonkin; "Winged" is no creature type. Yjn'raathma's "In Snowy areas" Fire has no
+    target is Dragonkin or Winged. Yjn'raathma's "In Snowy areas" Fire has no
     effect in its row, and no fight here is in a snowy area.
   - Not modelled: Totem of The Undergrove's Stormstrike cooldown on Shocks against Undead
     (1307208, a dummy aura of -500 with no spell class mask, in the shape of Totem of Elders'),
@@ -3832,13 +3829,55 @@ cooldown allowed. Logs show a rate priced on the cast time of the spell that lan
   hits, a standard error near 0.15). Starfire rolled about three times as often as Wrath, which
   is a rate on cast time and not a flat chance.
 - The Prism casts Nature 1308131 or Arcane 1308132, one in two each: two listeners at 1.3.
-- "Deals 3 times as much damage to Elves" is not applied: no creature type or family a request
-  names is an Elf. Several Hyjal Summit bosses are night elves, so the trinket is worth more
-  there.
+- Either hit triples against Elves (see below).
 - An area channel rolls no Prism proc in the logs and does roll Soulrip Staff's. The engine
   rolls neither on a channel's own ticks.
 
 See `tests/forever_cast_time_procs_20261224.rs`.
+
+### Forever relics and weapon hits measured in combat logs, 26 December 2026
+
+These measurements supersede the original item import notes above, including the omission of
+Idol of Primal Attraction. Each damaging hit in the table changes only an existing dot on the
+same enemy. The new end is the earlier of the old end plus the extension and the hit time plus
+the cap. The ordinary extension is 1 s. The listed creature type gets 3 s instead.
+
+| Relic | Damaging hit | Dot | Type | Cap | Applications checked |
+| --- | --- | --- | --- | --- | --- |
+| Idol of Primal Attraction 278969 | Shred | Rake | Demon | 9 s | 187 |
+| Idol of the Wild Court 278460 | Wrath critical strike | Insect Swarm | Beast | 14 s | 102 |
+| Totem of Elders 278963 | Fire Nova | Flame Shock | Beast | 12 s | 119 |
+
+The hit leaves the snapshot and next tick in place. An end between ticks pays a whole tick.
+An early Fire Nova can shorten a 21 s Flame Shock. The Insect Swarm cap was measured on
+14 s applications. Its behavior on an untalented shorter base duration is less certain.
+
+Checked gear per fight, then matched the caster, enemy and instance in public Warcraft Logs
+reports. Counted applications with a qualifying hit and a removal within 100 ms of a final
+tick, dropping interrupted or refreshed intervals without that evidence. All 408 ends matched
+within 100 ms, including 261 with repeated hits and 83 shortened Flame Shocks. This selection
+checks timing. The full tick rule comes from the separate measurements in [EV-0306] and
+[EV-0331]. Report codes by row at https://forever.warcraftlogs.com/reports/ follow.
+
+- Rake used LpvBX6k8rwqnjZFV and MQfHrmJLVt2knNR1.
+- Insect Swarm used TD36tLXW2JrBNCFa and 9NTgQhqbf7JtGpWL.
+- Flame Shock used L3HY2c4bzBtWpjVv and xdmrpbHB4LzC8Fch.
+
+[EV-0293] gives Yjn'raathma 278224 an observed 1.990 procs per minute and Secare'alas 278461
+a measured 2.914. Use 2.0 and 2.9 on base weapon speed. The Snowy Fire hit remains unknown.
+Skyshatter 1307696 triples once against Dragonkin or CreatureFamilyWinged. Both hits of Prism of
+Duality 278304 triple against CreatureFamilyElf. Requests can supply these families explicitly.
+For named NPCs, use only the consistently tripled groups in [EV-0323] and [EV-0297]. Mixed
+cases such as Blackthorne and Baelin Ashleaf cannot be inferred from NPC ID alone. A generic
+Humanoid, Beast or Demon gets no such family by default.
+
+See `tests/forever_relics_and_weapons.rs` for the trigger, clock, target and weapon checks.
+
+[EV-0293]: https://github.com/wowsims/forever/blob/a281b2b11af0f9dd5a5b52751f62e46f77e3fc2f/docs/evidence/EV-0293-proc-rates-of-the-raid-weapons-of-build-71346.md
+[EV-0297]: https://github.com/wowsims/forever/blob/a281b2b11af0f9dd5a5b52751f62e46f77e3fc2f/docs/evidence/EV-0297-soulrip-staff-and-prism-of-duality-procs.md
+[EV-0306]: https://github.com/wowsims/forever/blob/a281b2b11af0f9dd5a5b52751f62e46f77e3fc2f/docs/evidence/EV-0306-hits-that-extend-a-dot.md
+[EV-0323]: https://github.com/wowsims/forever/blob/a281b2b11af0f9dd5a5b52751f62e46f77e3fc2f/docs/evidence/EV-0323-skyshatter-winged-enemies.md
+[EV-0331]: https://github.com/wowsims/forever/blob/a281b2b11af0f9dd5a5b52751f62e46f77e3fc2f/docs/evidence/EV-0331-shred-hits-that-extend-rake.md
 
 ### Oils, Dragonbreath Chili and Arcanum of Rapidity, live rows of 22 December 2026
 

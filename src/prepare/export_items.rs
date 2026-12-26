@@ -3159,12 +3159,72 @@ pub(crate) fn item_proc_effects(env: &Environment, unrepresented: &mut Vec<Strin
 // gear_procs.go and energy_procs.go.
 // ---------------------------------------------------------------------------------------------
 
+/// One ranged slot. Look up the learned ranks rather than assuming a level or a talent.
+fn relic_extension(env: &Environment) -> Option<Value> {
+    let item = env.sim.character(env.player).equipment[super::items::slot::RANGED].id;
+    let (hits, dots, tag, family, cap): (&[i32], &[i32], i32, &str, i64) = match item {
+        // Shred and Rake.
+        278969 => (
+            &[5221, 6800, 8992, 9829, 9830],
+            &[1822, 1823, 1824, 9904],
+            0,
+            "MobTypeDemon",
+            9,
+        ),
+        // Wrath and Insect Swarm.
+        278460 => (
+            &[5176, 5177, 5178, 5179, 5180, 6780, 8905, 9912],
+            &[5570, 24974, 24975, 24976, 24977],
+            0,
+            "MobTypeBeast",
+            14,
+        ),
+        // Fire Nova and Flame Shock's periodic spell.
+        278963 => (
+            &[408341, 408342, 408343, 408344, 408345],
+            &[8050, 8052, 8053, 10447, 10448, 29228],
+            1,
+            "MobTypeBeast",
+            12,
+        ),
+        _ => return None,
+    };
+    // Wrath registers downranks as well. Any learned rank can extend the same dot.
+    let positions = |ids: &[i32], tag: i32| {
+        env.sim
+            .unit(env.player)
+            .spellbook
+            .iter()
+            .enumerate()
+            .filter_map(|(pos, spell)| {
+                let action = &env.sim.spell(*spell).action_id;
+                (ids.contains(&action.spell_id) && action.tag == tag).then_some(pos)
+            })
+            .collect::<Vec<_>>()
+    };
+    let triggers = positions(hits, 0);
+    if triggers.is_empty() {
+        return None;
+    }
+    let dot_spell = *positions(dots, tag).first()?;
+    let seconds = if super::forever_effect_items::every_target_is(env, &[family]) {
+        3
+    } else {
+        1
+    };
+    Some(json!({
+        "kind": "extend_dot_on_hit", "triggers": triggers, "dot_spell": dot_spell,
+        "critical": item == 278460, "extend_ns": seconds * SECOND, "cap_ns": cap * SECOND
+    }))
+}
+
 /// gear_procs.go `gearProcEffects`: shared gear procs of common/forever: Battlegear of Valor's
 /// Warrior's Resolve and the Puncture Armor weapon procs.
 pub(crate) fn gear_proc_effects(env: &Environment, unrepresented: &mut Vec<String>) -> Vec<Value> {
     let mut effects = Vec::new();
     if env.sim.rules == super::sim::Rules::Forever {
         effects.extend(super::client_set_rows::violet_effect(env));
+        effects.extend(relic_extension(env));
     }
     // Under Forever's rules: Mark of the Champion's bonus against Undead and Demons, when every
     // target is of one of those types (Go reads each target's own type). Go's melee attack power

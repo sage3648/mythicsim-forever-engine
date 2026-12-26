@@ -53,6 +53,8 @@ const FOREVER_ENUMS: [(&str, &[(&str, i32)]); 1] = [(
         ("CreatureFamilyAquatic", 7),
         ("CreatureFamilyDinosaur", 8),
         ("CreatureFamilyPlant", 9),
+        ("CreatureFamilyElf", 10),
+        ("CreatureFamilyWinged", 11),
     ],
 )];
 
