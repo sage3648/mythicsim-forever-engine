@@ -3976,6 +3976,9 @@ pub enum Effect {
         /// The bar the gain fills; none for mana.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         power: Option<EnergizedPower>,
+        /// A separate stat aura triggered once on cast, even for a periodic gain.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        stat_aura: Option<String>,
     },
     /// A stat proc common/shared/shared_utils.go applySpellDataProc builds from client rows: a
     /// listener on the spells it hears through `callbacks`, at a chance behind the trigger

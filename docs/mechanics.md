@@ -3641,6 +3641,11 @@ Applied:
 - Flamebreak Talisman (280071): the second 33 Agility (SpellEffect 1348471) when every target is
   an Elemental, the one reading of "an elemental nearby" a fight here allows (its only enemies are
   its targets).
+- Mindtap Talisman (18371) keeps the ten 125 mana ticks of Mindtap (1302205). Its second
+  effect also triggers Tapped Mind (1302206) once on use. The client row removes 60 Intellect
+  for 120 seconds before stat multipliers. The usual temporary stat calculations update maximum
+  mana and spell critical chance on gain and expiry. The Go reference only restores mana.
+  See data/spells.jsonl and tests/healer_gear.rs.
 - Second Wind (11819, 15604, Mountainous), Sanctified Orb (20512, 24865, Wasteland and Haunted)
   and Mark of Tyranny (13966, Bastion of Tyranny 1287842, Strongholds and Cities): the client
   descriptions double the effect in those areas and the pinned rows carry no area bonus, so

@@ -565,6 +565,9 @@ fn energize_on_use_effects(
                 if let Some(power) = power {
                     energize["power"] = json!(power);
                 }
+                if let Some(debuff) = super::shared_on_use::energize_stat_aura(row, env.sim.rules) {
+                    energize["stat_aura"] = json!(debuff.name);
+                }
                 effects.push(energize);
             }
         }

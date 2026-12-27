@@ -59,7 +59,7 @@ const OPTIONAL_READ_STATS: [Stat; 22] = [
 
 /// Auras of races, items and raid buffs whose gain and expiry change stats through
 /// `AddStatsDynamic`. A class adds its own through `PrepAgent::stat_auras`.
-const COMMON_STAT_AURA_LABELS: [&str; 11] = [
+const COMMON_STAT_AURA_LABELS: [&str; 12] = [
     "Blood Fury",
     "Elune's Light",
     "Holy Strength (MH)",
@@ -71,6 +71,7 @@ const COMMON_STAT_AURA_LABELS: [&str; 11] = [
     "Diamond Flask",
     "Mana Tide Totem (External)",
     "Perfected Form",
+    "Tapped Mind",
 ];
 
 /// consumes.go: a potion's stat buff is a temporary stats aura named for the potion.

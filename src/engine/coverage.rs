@@ -478,6 +478,10 @@ fn common_claims(effect: &Effect) -> Vec<(&'static str, &str)> {
         | Effect::Stoneform { aura, .. }
         | Effect::ReadLeyLine { aura, .. }
         | Effect::Skysight { aura, .. }
+        | Effect::EnergizeOnUse {
+            stat_aura: Some(aura),
+            ..
+        }
         | Effect::TemporaryStats { aura, .. }
         | Effect::DiamondFlask { aura, .. }
         | Effect::AbsorbOnUse { aura, .. }

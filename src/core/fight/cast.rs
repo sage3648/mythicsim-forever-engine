@@ -906,8 +906,15 @@ impl<A: Agent> Fight<A> {
                 variance,
                 periodic,
                 bar,
+                stat_aura,
                 ..
             } => {
+                if let Some(index) = stat_aura {
+                    self.activate_aura(AuraRef {
+                        side: Side::Player,
+                        index,
+                    });
+                }
                 if periodic {
                     // Go `spell.SelfHot().Apply`: the ticks gain the resource.
                     let dot = self.spells[spell]
