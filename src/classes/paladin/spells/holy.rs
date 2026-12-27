@@ -36,8 +36,13 @@ pub(crate) fn lights_vigil(fight: &mut Fight<PaladinAgent>, spell: SpellId, rank
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct VigilAlly {
     pub(crate) aura: AuraRef,
-    /// Illumination refunds the originating rank's cost on a party heal crit.
+    /// The paid rank, which Illumination refunds once for a vigil spent, when any of its party
+    /// heals crits.
     pub(crate) cast: SpellId,
+    /// The mana that refund is a share of.
+    pub(crate) refund_cost: i32,
+    /// Whether the vigil being spent has yet to give its refund.
+    pub(crate) refund_ready: bool,
     /// The party heal's spell.
     pub(crate) heal: SpellId,
     pub(crate) average: f64,
@@ -66,15 +71,16 @@ pub(crate) fn vigil_party_heal(
     healing: crate::core::fight::healing::Healing,
     bonus_healing_taken: f64,
 ) {
-    let Some(vigil) = fight
+    let Some(rank) = fight
         .agent
         .vigil_allies
         .iter()
-        .copied()
-        .find(|vigil| fight.aura(vigil.aura).active)
+        .position(|vigil| fight.aura(vigil.aura).active)
     else {
         return;
     };
+    fight.agent.vigil_allies[rank].refund_ready = true;
+    let vigil = fight.agent.vigil_allies[rank];
     fight.deactivate_aura(vigil.aura);
     if let Some((timer, _)) = fight.spells[holy_shock].cd {
         fight.timers[timer] = crate::core::time::STARTING_CD_TIME;

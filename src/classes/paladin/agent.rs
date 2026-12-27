@@ -734,6 +734,8 @@ impl PaladinAgent {
                             average: rank.average,
                             variance: rank.variance,
                             players: rank.players,
+                            refund_cost: rank.refund_cost,
+                            refund_ready: false,
                         });
                     }
                 }

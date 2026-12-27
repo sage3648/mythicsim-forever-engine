@@ -524,6 +524,7 @@ impl Paladin {
                         "heal_spell_id": heal_rank.id,
                         "average": roll.average(character_level()), "variance": roll.variance,
                         "players": VIGIL_PARTY,
+                        "refund_cost": rank.powers[0].cost,
                     }));
                 });
                 effects.push(json!({"kind": "lights_vigil_ally", "ranks": ranks}));

@@ -679,6 +679,9 @@ pub struct LightsVigilAllyRank {
     pub average: f64,
     pub variance: f64,
     pub players: u32,
+    /// The mana Illumination's refund is a share of, once for each vigil spent: the rank's cost
+    /// before the 15 December 2026 tuning.
+    pub refund_cost: i32,
 }
 
 /// A Holy Shock rank's damage roll.
