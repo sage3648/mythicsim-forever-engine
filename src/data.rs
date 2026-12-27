@@ -194,7 +194,16 @@ mod tests {
             } else {
                 assert_eq!(live.enum_name("armor_type"), armor, "item {id} armor_type");
             }
-            for field in ["type", "weapon_type", "hand_type", "ranged_weapon_type"] {
+            // Jagged Bone Fist is One-Hand in Forever (Item 18462, inventory type 13).
+            let hand = reference.enum_name("hand_type");
+            if id == 18462 {
+                assert_eq!(hand, "HandTypeMainHand");
+                assert_eq!(live.enum_name("hand_type"), "HandTypeOneHand");
+                assert_eq!(live.enum_name("weapon_type"), "WeaponTypeFist");
+            } else {
+                assert_eq!(live.enum_name("hand_type"), hand, "item {id} hand_type");
+            }
+            for field in ["type", "weapon_type", "ranged_weapon_type"] {
                 assert_eq!(
                     live.enum_name(field),
                     reference.enum_name(field),

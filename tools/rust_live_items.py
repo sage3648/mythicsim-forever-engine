@@ -386,6 +386,17 @@ PREMIER_CRIT_15 = {
 }
 
 
+def hand_change(row, live):
+    # Forever client 1.60.1.71619, Item 18462, InventoryType 13.
+    if (
+        row["id"] == 18462
+        and row.get("hand_type") == "HandTypeMainHand"
+        and "One-Hand Fist Weapon" in live["text"]
+    ):
+        return "HandTypeOneHand"
+    return None
+
+
 def changes(row, live):
     """What the live tooltip states otherwise than the reference row: {stats: {index: value or
     None}, damage, speed, ilvl}, empty when they agree."""
@@ -444,6 +455,8 @@ def changes(row, live):
     damage = (option.get("weapon_damage_min"), option.get("weapon_damage_max"))
     if live.get("damage") and tuple(live["damage"]) != damage and any(damage):
         out["damage"] = list(live["damage"])
+    if hand := hand_change(row, live):
+        out["hand_type"] = hand
     speed = row.get("weapon_speed")
     if speed and live.get("speed") and abs(speed - live["speed"]) > 0.001:
         out["speed"] = live["speed"]
@@ -533,6 +546,8 @@ def live_row(row, change):
         option.pop("stats", None)
     if "damage" in change:
         option["weapon_damage_min"], option["weapon_damage_max"] = change["damage"]
+    if "hand_type" in change:
+        row["hand_type"] = change["hand_type"]
     if "speed" in change:
         row["weapon_speed"] = change["speed"]
     if "ilvl" in change:
@@ -614,7 +629,7 @@ def build(cache, report=None, refresh=()):
                 live.pop(item_id, None)
             continue
         if item_id in live:
-            # A live row keeps what it has but its on use cooldown, weapon skills and classes.
+            # Retain existing live values except for the specific corrections below.
             try:
                 stated = read_tooltip(json.loads(path.read_text()))
             except client.Unreadable:
@@ -623,6 +638,8 @@ def build(cache, report=None, refresh=()):
                 continue
             keep_bonus(item_id, row["name"], stated)
             change = {}
+            if hand := hand_change(live[item_id], stated):
+                change["hand_type"] = hand
             if cooldown := cooldown_change(live[item_id], stated):
                 change["cooldown_ms"] = cooldown
             if (pseudo := skill_change(live[item_id], stated)) is not None:
