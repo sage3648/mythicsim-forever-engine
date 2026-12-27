@@ -2097,6 +2097,10 @@ the Go goldens and exporter uses. The departures:
   `data/forever-random-enchantments.jsonl` and `data/forever-random-enchantment-items.jsonl`;
   `src/prepare/forever_random_enchantments.rs` reads them
   (`tests/forever_random_enchantments_20261116.rs`).
+- [Jagged Bone Fist](https://www.wowhead.com/forever/item=18462) fits either hand. The
+  Forever tooltip says One-Hand and client 1.60.1.71619 gives item 18462 inventory type 13.
+  When a dual wielder equips it second, it goes in the off hand. The reference row keeps its
+  main hand restriction. The live damage range stays 45 to 84 at speed 1.80.
 - Items whose live row differs from the reference database: Forever's rules read
   `data/forever-live-items.jsonl` before `data/items.jsonl`, and the reference's rules keep the
   pinned rows. The first rows are the Alterac Valley reputation off hands and shield, which the

@@ -23,6 +23,20 @@ def row(stats, **extra):
 
 
 class ReadTooltipTest(unittest.TestCase):
+    def test_jagged_bone_fist_refresh_retains_the_live_hand(self):
+        base = live.reference_rows()[18462]
+        stated = live.read_tooltip(tooltip(
+            "Item Level 60", "One-Hand", "Fist Weapon", "45 - 84 Damage", "Speed 1.80",
+            "+8 Strength", "+7 Stamina",
+        ))
+        current, _ = live.refreshed_row(base, stated)
+        self.assertEqual(current["hand_type"], "HandTypeOneHand")
+        self.assertEqual(current, live.live_rows()[18462])
+        self.assertEqual(base["hand_type"], "HandTypeMainHand")
+
+        locked = live.read_tooltip(tooltip("Main Hand", "Fist Weapon", "45 - 84 Damage"))
+        self.assertNotIn("hand_type", live.changes(base, locked))
+
     def test_tigerbane_preserves_the_beast_bonus_beside_flat_attack_power(self):
         stated = live.read_tooltip(tooltip("Equip: +10 Attack Power.", "Equip: +9 Attack Power against Beasts."))
         self.assertEqual(stated["stats"][17], 10)

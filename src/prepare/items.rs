@@ -548,6 +548,23 @@ pub(crate) fn effect_stats(effect: &Message) -> Stats {
     scaling_option(effect).map_or_else(Stats::default, |option| stats_from_map(option, "stats"))
 }
 
+#[test]
+fn jagged_bone_fist_fits_either_hand_in_forever() {
+    // Item 18462, client 1.60.1.71619, inventory type 13 (One-Hand).
+    let fist = database_item_under(18462, Rules::Forever).unwrap();
+    let mut solo = Equipment::default();
+    equip_item(&mut solo, fist.clone()).unwrap();
+    assert_eq!(solo[slot::MAIN_HAND].id, 18462);
+
+    let mut pair = Equipment::default();
+    let ironfoe = database_item_under(11684, Rules::Forever).unwrap();
+    equip_item(&mut pair, ironfoe).unwrap();
+    equip_item(&mut pair, fist).unwrap();
+    assert_eq!(pair[slot::MAIN_HAND].id, 11684);
+    assert_eq!(pair[slot::OFF_HAND].id, 18462);
+    assert_eq!(database_item(18462).unwrap().hand_type, "HandTypeMainHand");
+}
+
 #[cfg(test)]
 mod clone_tests {
     use super::*;
