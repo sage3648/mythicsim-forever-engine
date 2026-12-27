@@ -534,6 +534,7 @@ pub(crate) enum SpellBehavior<S> {
         /// Each tick of the spell's self hot gains a roll, rather than the cast.
         periodic: bool,
         bar: EnergizedBar,
+        stat_aura: Option<usize>,
     },
     /// Go racials.go Touch of the Grave's drain: shadow damage from the caster's maximum
     /// health, healing the caster for the damage dealt.
@@ -3047,8 +3048,12 @@ impl<A: Agent> Fight<A> {
                             whole,
                             periodic,
                             power,
+                            stat_aura,
                             ..
                         } if *item_id == item => {
+                            if let Some(label) = stat_aura {
+                                activations.push((spells.len(), label));
+                            }
                             // Go `energizedBarOf`: the item's own metrics on a rage or energy
                             // bar, registered with the cooldown.
                             let id = ActionId {
@@ -3076,6 +3081,7 @@ impl<A: Agent> Fight<A> {
                                 whole: *whole,
                                 periodic: *periodic,
                                 bar,
+                                stat_aura: None,
                             })
                         }
                         Effect::SpellCostAuraOnUse { item_id, aura, .. }
@@ -4372,7 +4378,10 @@ impl<A: Agent> Fight<A> {
             let aura = trackers[Side::Player.index()]
                 .find(label)
                 .ok_or_else(|| format!("aura {label} is not registered"))?;
-            spells[spell].behavior = SpellBehavior::ActivateAura(aura);
+            match &mut spells[spell].behavior {
+                SpellBehavior::EnergizeOnUse { stat_aura, .. } => *stat_aura = Some(aura),
+                behavior => *behavior = SpellBehavior::ActivateAura(aura),
+            }
         }
         for dot in &mut dots {
             dot.aura = trackers[dot.side.index()]

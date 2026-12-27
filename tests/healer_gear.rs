@@ -967,3 +967,63 @@ fn prayer_of_healing_rolls_rotmending_for_each_recipient_with_one_shared_cooldow
         "{procs} for {count}"
     );
 }
+
+/// Mindtap restores mana over ten seconds but applies Tapped Mind once, for two minutes.
+#[test]
+fn mindtap_costs_intellect_until_tapped_mind_expires() {
+    let mut req = request("holy-priest", &[(12, 18371), (13, 11819)]);
+    req["encounter"]["duration"] = json!(300);
+    req["encounter"]["durationVariation"] = json!(0);
+    req["simOptions"]["iterations"] = json!(1);
+    let forever = prepared(&req, Rules::Forever);
+    let uses = effects(&forever, "energize_on_use");
+    let mindtap = uses.iter().find(|e| e["item_id"] == 18371).unwrap();
+    assert_eq!(mindtap["stat_aura"], "Tapped Mind");
+    assert_eq!(mindtap["average"], 125.0);
+    assert!(uses
+        .iter()
+        .filter(|e| e["item_id"] != 18371)
+        .all(|e| e.get("stat_aura").is_none()));
+    let stats = effects(&forever, "stat_auras")[0];
+    let bit = stats["auras"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|a| a == "Tapped Mind")
+        .unwrap();
+    let before = &stats["combos"][0];
+    let during = &stats["combos"][1usize << bit];
+    // Apply the same multipliers as permanent Intellect, including raid buffs.
+    let lost = before["Intellect"].as_f64().unwrap() - during["Intellect"].as_f64().unwrap();
+    assert_eq!(lost, 68.0);
+    assert_eq!(
+        before["Mana"].as_f64().unwrap() - during["Mana"].as_f64().unwrap(),
+        lost * 15.0
+    );
+    assert!(
+        during["SpellCritPercent"].as_f64().unwrap() < before["SpellCritPercent"].as_f64().unwrap()
+    );
+    let result = heals(&forever);
+    let player = &result["raidMetrics"]["parties"][0]["players"][0];
+    let aura = player["auras"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"]["spellId"] == 1302206)
+        .unwrap();
+    assert_eq!(aura["procsAvg"], 1.0);
+    assert_eq!(aura["uptimeSecondsAvg"], 120.0);
+    let mana = player["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"]["itemId"] == 18371)
+        .unwrap();
+    assert_eq!(mana["events"], 10);
+    assert_eq!(mana["gain"], 1250.0);
+    let go = prepared(&req, Rules::GoReference);
+    assert!(!go.to_string().contains("Tapped Mind"));
+    assert!(effects(&go, "energize_on_use")
+        .iter()
+        .any(|e| e["item_id"] == 18371));
+}

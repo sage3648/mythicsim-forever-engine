@@ -243,6 +243,12 @@ fn spell_data_on_use_speed_spell(env: &mut Environment, row: &'static Spell) -> 
     config
 }
 
+/// Mindtap's second effect triggers Tapped Mind on use, independently of its mana ticks.
+/// The Go reference models only the energize effect.
+pub(crate) fn energize_stat_aura(row: &Spell, rules: Rules) -> Option<&'static Spell> {
+    (rules == Rules::Forever && row.id == 1302205).then(|| must_find(row.effect_n(2).trigger_id))
+}
+
 /// Go `NewSpellDataEnergizeOnUse`: an on-use item whose spell restores the wearer's mana, rage or
 /// energy, at once or over time, on the item's cooldowns with the cast time and global cooldown
 /// the row states. A character without that bar does not register it.
@@ -262,6 +268,14 @@ fn energize_on_use(env: &mut Environment, row: &'static Spell) -> Option<(SpellC
     };
 
     let mut config = spell_config(&mut env.sim, unit, row, &[]);
+    if let Some(debuff) = energize_stat_aura(row, env.sim.rules) {
+        let aura = env.sim.register_aura(unit, aura_config(debuff, &[]));
+        let stats = Stats::from_pairs(&[(
+            super::stats::Stat::Intellect,
+            debuff.effect_n(1).base_points,
+        )]);
+        env.sim.attach_stats_buff(aura, stats);
+    }
     if effect.aura == dbcenums::A_PERIODIC_ENERGIZE {
         config.hot = dot_config(row, effect, &[]);
         config.hot.self_only = true;
