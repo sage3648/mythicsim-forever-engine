@@ -678,6 +678,9 @@ ENGINE_EFFECT = [
         # Soulrip Staff 278229: Soulrip (EQUIP_DAMAGE_PROC_ITEMS), read as Farraki Kris's is.
         "Equip: Chance on harmful spell cast to deal 82 to 114 Shadow damage to the target and "
         "drain 98 Mana. Deals 3 times as much damage to Undead. (1s cooldown)",
+        # Quel'Shalla, the Perfect Darkness 276786.
+        "Chance on hit: Increases Attack Power by 60 for 10 sec. This effect is doubled against "
+        "Demons.",
         # Yjn'raathma, Sword of the Still Wind 278224 and Secare'alas, Edge of Shattering Skies
         # 278461: chance on hit weapons with no stated rate (CHANCE_ON_HIT_ITEMS), refused on 12
         # December 2026. The sword's Fire "In Snowy areas" has no client row and no fight here is
