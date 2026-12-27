@@ -3241,6 +3241,13 @@ the Go goldens and exporter uses. The departures:
   - These amounts come from client 1.60.1.71619 ItemEffect 236495 and 236462 and
     [SpellEffect](https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619) rows
     1338092, 1338093, 1337864 and 1337865. Proc rates are estimates from combat logs.
+- Quel'Shalla, the Perfect Darkness (276786, `tests/forever_client_items_20261227.rs`), a one-hand
+  sword of The Darkened Glaive in the Barrow Deeps that Wowhead's Forever tooltip states since 27
+  December 2026: 90 to 168 damage, speed 2.50, -11 Stamina, 1.0% critical strike and +20 attack
+  power. Its chance on hit, Avatar of Vengeance (1309318, client 1.60.1.71619), grants 60 melee
+  and ranged attack power for 10 seconds and 60 more melee attack power when every target is a
+  Demon (SpellEffects 1338270, 1338271 and 1338276). Neither the tooltip nor the client states a
+  rate, so it rolls the 1.08 procs a minute of every chance on hit without a measured one.
 - The 30 faction pairs of Premier wrist and waist armor have item level 68 in the December 16
   Forever planner and level 60 tooltips (client 1.60.1.71427). The updated live rows keep the
   original class restrictions. The corresponding Alliance and Horde items give identical stats.

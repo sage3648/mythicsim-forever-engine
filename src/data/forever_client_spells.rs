@@ -180,6 +180,7 @@ pub(crate) fn rows() -> Vec<Spell> {
         yjnraathma(),
         skyshatter(),
         riftbite(),
+        avatar_of_vengeance(),
         buriza_do_spike(),
         hexcalibur(),
         storm_shot(),
@@ -1608,6 +1609,47 @@ fn buriza_do_spike() -> Spell {
                 target: [6, 0],
                 ..Effect::default()
             },
+        ],
+        ..Spell::default()
+    }
+}
+
+/// Avatar of Vengeance, the chance on hit of Quel'Shalla, the Perfect Darkness (276786). Every
+/// field is the client's, read from wago.tools `product=wowf` on 27 December 2026 (the tables of
+/// build 1.60.1.71619): ItemEffect 236520 is a chance on hit (trigger type 2) with no cooldown and
+/// no rate, SpellMisc 855988 gives Shadow, 10 seconds (DurationIndex 1) and 100 yards (RangeIndex
+/// 6). No SpellAuraOptions row exists for it.
+fn avatar_of_vengeance() -> Spell {
+    let mut attr = [0; 17];
+    attr[15] = ATTR_15_BIT_13;
+    // The wearer's own buff: 60 melee and ranged attack power (auras 99 and 124), a size change
+    // no fight reads (61) and 60 more melee attack power against creature type mask 4, Demons
+    // (102), the tooltip's "This effect is doubled against Demons."
+    let effect = |id: i32, index: u8, aura: i32, base_points: f64, misc: i32| Effect {
+        id,
+        spell_id: 1_309_318,
+        index,
+        effect_type: 6,
+        aura,
+        base_points,
+        misc,
+        pvp_mult: 1.0,
+        chain_amp: 1.0,
+        target: [1, 0],
+        ..Effect::default()
+    };
+    Spell {
+        id: 1_309_318,
+        name: "Avatar of Vengeance".to_string(),
+        school: 32,
+        attr,
+        max_range: 100.0,
+        duration_ms: 10_000,
+        effects: vec![
+            effect(1_338_270, 0, 99, 60.0, 0),
+            effect(1_338_271, 1, 124, 60.0, 0),
+            effect(1_338_275, 2, 61, 20.0, 0),
+            effect(1_338_276, 3, 102, 60.0, 4),
         ],
         ..Spell::default()
     }

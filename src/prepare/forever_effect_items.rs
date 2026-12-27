@@ -423,6 +423,22 @@ pub(crate) const CHANCE_ON_HIT_ITEMS: &[Registration] = &[
             item_name: "Riftbite",
         }],
     ),
+    // Quel'Shalla: "Chance on hit: Increases Attack Power by 60 for 10 sec. This effect is doubled
+    // against Demons." The tooltip and the client state no rate.
+    Registration::Proc(
+        ProcKind::Aura,
+        SpellDataProc {
+            buff_spell_id: 1309318,
+            is_weapon_proc: true,
+            trigger_spell_id: 1309318,
+            rateless: true,
+            ..SpellDataProc::EMPTY
+        },
+        &[ItemVariant {
+            item_id: 276786,
+            item_name: "Quel'Shalla, the Perfect Darkness",
+        }],
+    ),
     Registration::Proc(
         ProcKind::Damage,
         SpellDataProc {
