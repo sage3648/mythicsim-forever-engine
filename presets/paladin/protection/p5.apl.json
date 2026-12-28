@@ -55,6 +55,26 @@
     {
       "action": {
         "condition": {
+          "not": {
+            "val": {
+              "auraIsActive": {
+                "auraId": {
+                  "spellId": 25780
+                }
+              }
+            }
+          }
+        },
+        "castSpell": {
+          "spellId": {
+            "spellId": 25780
+          }
+        }
+      }
+    },
+    {
+      "action": {
+        "condition": {
           "auraIsActive": {
             "auraId": {
               "spellId": 20293,

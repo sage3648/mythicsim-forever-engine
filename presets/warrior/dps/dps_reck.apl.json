@@ -1143,7 +1143,7 @@
                   "op": "OpLe",
                   "rhs": {
                     "const": {
-                      "val": "45"
+                      "val": "35"
                     }
                   }
                 }
@@ -1291,7 +1291,7 @@
                   "op": "OpGe",
                   "rhs": {
                     "const": {
-                      "val": "40"
+                      "val": "30"
                     }
                   }
                 }
@@ -1309,16 +1309,31 @@
           }
         },
         "condition": {
-          "cmp": {
-            "lhs": {
-              "numberTargets": {}
-            },
-            "op": "OpLe",
-            "rhs": {
-              "const": {
-                "val": "1"
+          "and": {
+            "vals": [
+              {
+                "cmp": {
+                  "lhs": {
+                    "numberTargets": {}
+                  },
+                  "op": "OpLe",
+                  "rhs": {
+                    "const": {
+                      "val": "1"
+                    }
+                  }
+                }
+              },
+              {
+                "not": {
+                  "val": {
+                    "isExecutePhase": {
+                      "threshold": "E20"
+                    }
+                  }
+                }
               }
-            }
+            ]
           }
         }
       }
