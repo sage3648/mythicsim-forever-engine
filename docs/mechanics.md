@@ -4006,3 +4006,29 @@ unmodelled. The Go reference is unchanged.
   resolve overwrites on the same ally.
 
 See `tests/healer_gear.rs` and `tests/forever_conditional_trinkets_20261217.rs`.
+
+### Totem of the Maelstrom, 28 December 2026
+
+[Totem of the Maelstrom](https://www.wowhead.com/forever/item=272432/totem-of-the-maelstrom)
+(272432, equip 1291078): "Your Lightning Bolt ability can now also trigger the Maelstrom Weapon
+talent, but with a 50% reduced chance." A landed Lightning Bolt gives a stack at half the
+talent's rate, 3 to 5 procs a minute by rank. The talent's melee rate runs on the weapon's
+speed; the bolt's runs on its own cast time, and an instant bolt counts as 1.5 seconds. At 5/5
+an instant bolt has a 12.5% chance. An overload does not roll.
+
+Counted in public raid logs on foreverlogs.gg, 22 to 28 December 2026, with the relic read from
+each fight's gear. A bolt counts when nothing else of the shaman's lands within 250 ms of it, and
+a stack when Maelstrom Weapon (408505) is applied or refreshed up to 100 ms after it lands:
+
+| Bolts | Stacks / bolts | Chance | Expected at 5/5 |
+| --- | --- | --- | --- |
+| Totem worn, instant | 211 / 1,565 | 13.5% (11.8 to 15.2) | 12.5% |
+| Totem worn, cast in under 1 s | 5 / 117 | 4.3% (1.4 to 9.7) | under 8.3% |
+| Totem worn, all | 223 / 1,767 | 12.6% (11.1 to 14.3) | |
+| Another relic, all | 0 / 466 | 0% | 0% |
+
+The 76 wearers' chance on an instant bolt does not follow the main hand: 14.5% below 3.2 speed
+(186 bolts) and 13.8% at 3.8 or more (792), where the weapon's speed would give up to 27% and at
+least 32%. Lone white swings of the same shamans read 10.3 procs a minute, the talent's 10.
+
+See `tests/forever_totem_of_the_maelstrom.rs`.

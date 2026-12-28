@@ -1162,6 +1162,13 @@ impl Shaman {
 /// per minute (was 20 times per minute regardless of rank)".
 pub(crate) const MAELSTROM_PPM_20261110: [f64; 5] = [6.0, 7.0, 8.0, 9.0, 10.0];
 
+/// Totem of the Maelstrom (272432, spell 1291078): "Your Lightning Bolt ability can now also
+/// trigger the Maelstrom Weapon talent, but with a 50% reduced chance." The rate is a minute of
+/// the bolt's cast time, not of the weapon's swing (docs/mechanics.md).
+pub(crate) fn maelstrom_bolt_ppm(points: i32) -> f64 {
+    MAELSTROM_PPM_20261110[(points - 1) as usize] * 0.5
+}
+
 /// What one Maelstrom Weapon stack takes off Lightning Bolt's cast time and mana cost, as a
 /// fraction (negative), at these points: the hotfixed curve under Forever's rules
 /// (`hotfix_113554::TALENT_CURVES_20261102`), the frozen one under the reference's.

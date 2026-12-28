@@ -1980,7 +1980,7 @@ pub(crate) struct Fight<A: Agent> {
     free_travel_batches: Vec<usize>,
     /// Cast duration at launch while delivering a missile. The next cast of
     /// the same spell may already have a different cast time.
-    landing_cast: Option<(SpellId, i64)>,
+    pub(crate) landing_cast: Option<(SpellId, i64)>,
     /// The target's dynamic damage taken modifiers.
     pub(crate) damage_taken_modifiers: Vec<DamageTakenModifier>,
     /// Go `doneIteration` is deactivating the auras: an iteration is ending.

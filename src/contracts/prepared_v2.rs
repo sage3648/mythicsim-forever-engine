@@ -4530,6 +4530,10 @@ pub enum Effect {
         max_stacks: i32,
         /// The proc manager's chance for each spell the trigger hears.
         chances: Vec<SpellChance>,
+        /// Totem of the Maelstrom 272432: the stacks a minute of cast time a landed Lightning
+        /// Bolt gives (Forever's rules). Zero without the totem.
+        #[serde(default, skip_serializing_if = "is_zero_f64")]
+        bolt_ppm: f64,
     },
     /// Magma Totem: an area dot on the shaman whose pulses roll hit and crit on each target.
     /// Under Forever's rules `radius_yards` is the pulse's radius around the totem (10581's area,
