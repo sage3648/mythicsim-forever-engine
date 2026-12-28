@@ -3565,9 +3565,14 @@ with [another raid](https://forever.warcraftlogs.com/reports/MCGT3nXtPBHm4J6Y?fi
 Light's Vigil costs 585, 800 or 1070 mana. Illumination retains its proc chance
 per talent rank and refunds 70% of the base cost. The rank's party heal has
 no mana cost itself, so it uses the originating Vigil cast for its refund.
-The announcement and talent text name Vigil but do not specify a proc cap.
-The model treats each critical party heal as eligible independently. Check
-this against post-maintenance mana events before relying on refund counts.
+A spent Vigil refunds once, however many of its party heals crit, and the
+refund is 70% of what the rank cost before the tuning: 938 mana at rank 3
+(1,340), not 749. Both come from mana events in seven public raid reports on
+foreverlogs.gg of 23 to 27 December 2026: 135 rank 3 Vigils spent by 7
+paladins in 47 fights. Of the 27 with two or more crits, 24 gave one refund,
+3 gave none and none gave two. Every refund not cut short by full mana was
+938 (`validation/2026-12-27-vigil-illumination.json`). Ranks 1 and 2 were not
+seen and follow the same rule (730 and 1,000 mana).
 
 ### Warrior
 

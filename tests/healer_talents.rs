@@ -593,12 +593,15 @@ fn infusion_accelerates_every_holy_light_until_expiry() {
     }
 }
 
+/// Illumination refunds a spent vigil once, however many of its five party heals crit, for 70% of
+/// what the rank cost before the 15 December 2026 tuning: 938 mana at rank 3. Public raid logs of
+/// 23 to 27 December 2026 (`validation/2026-12-27-vigil-illumination.json`).
 #[test]
-fn illumination_uses_the_paid_vigil_rank_for_critical_party_heals() {
+fn illumination_refunds_a_spent_vigil_once() {
     for (id, heal, base) in [
-        (1310911, 1310912, 585.0),
-        (1311590, 1311591, 800.0),
-        (1311595, 1311596, 1070.0),
+        (1310911, 1310912, 730.0),
+        (1311590, 1311591, 1000.0),
+        (1311595, 1311596, 1340.0),
     ] {
         // Stop after one Vigil and Holy Shock, leaving time for delayed refunds.
         let mut input = request(
@@ -608,23 +611,32 @@ fn illumination_uses_the_paid_vigil_rank_for_critical_party_heals() {
         );
         input["encounter"]["duration"] = json!(5);
         input["encounter"]["durationVariation"] = json!(0);
-        let live = prepared(&input, Rules::Forever);
-        let result = simulate(&live);
-        let vigil_crits = sum(&result, heal, "crits");
-        let shock_crits = sum(&result, HOLY_SHOCK_HEAL_RANK_4, "crits");
-        assert!(vigil_crits > 0.0 && shock_crits > 0.0);
-        let returned = result["raidMetrics"]["parties"][0]["players"][0]["resources"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|r| r["id"]["spellId"] == 20210)
-            .map(|r| r["gain"].as_f64().unwrap())
-            .sum::<f64>();
-        let expected = 0.70 * (vigil_crits * base + shock_crits * 325.0);
-        assert!(
-            (returned - expected).abs() < 1e-6,
-            "Vigil {id} refunded {returned}, expected {expected}"
-        );
+        input["simOptions"]["iterations"] = json!(1);
+        let (mut none, mut one, mut several) = (0, 0, 0);
+        for seed in 1..=60 {
+            input["simOptions"]["randomSeed"] = json!(seed.to_string());
+            let result = simulate(&prepared(&input, Rules::Forever));
+            let vigil_crits = sum(&result, heal, "crits");
+            let shock_crits = sum(&result, HOLY_SHOCK_HEAL_RANK_4, "crits");
+            match vigil_crits as i32 {
+                0 => none += 1,
+                1 => one += 1,
+                _ => several += 1,
+            }
+            let returned = result["raidMetrics"]["parties"][0]["players"][0]["resources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|r| r["id"]["spellId"] == 20210)
+                .map(|r| r["gain"].as_f64().unwrap())
+                .sum::<f64>();
+            let expected = 0.70 * (vigil_crits.min(1.0) * base + shock_crits * 325.0);
+            assert!(
+                (returned - expected).abs() < 1e-6,
+                "Vigil {id}, seed {seed}: {vigil_crits} crits refunded {returned}, expected {expected}"
+            );
+        }
+        assert!(none > 0 && one > 0 && several > 0, "{none} {one} {several}");
     }
 }
 

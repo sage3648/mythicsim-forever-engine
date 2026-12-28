@@ -228,10 +228,19 @@ impl Illumination {
         if result.outcome & OUTCOME_CRIT == 0 {
             return;
         }
-        // The party heal is a separate, free spell. Attribute each critical
-        // healing event to the paid Vigil of the same rank, even after it fades.
-        let paid = if let Some(vigil) = fight.agent.vigil_allies.iter().find(|v| v.heal == spell) {
-            vigil.cast
+        // The party heal is a separate, free spell. Its first crit to pass the chance refunds the
+        // paid Vigil of the same rank, even after it fades, and the vigil's other crits refund
+        // nothing: in public raid logs no vigil gives two (docs/mechanics.md).
+        let vigil = fight
+            .agent
+            .vigil_allies
+            .iter()
+            .position(|vigil| vigil.heal == spell);
+        let paid = if let Some(vigil) = vigil {
+            if !fight.agent.vigil_allies[vigil].refund_ready {
+                return;
+            }
+            fight.agent.vigil_allies[vigil].cast
         } else if !fight.spells[spell].flags.proc && is_heal(fight, spell) {
             spell
         } else {
@@ -240,12 +249,19 @@ impl Illumination {
         if self.chance != 1.0 && fight.random_for_aura(trigger) > self.chance {
             return;
         }
+        if let Some(vigil) = vigil {
+            fight.agent.vigil_allies[vigil].refund_ready = false;
+        }
         fight.schedule_delayed_proc(trigger, paid, *result);
     }
 
-    /// The handler: the share of the heal's base cost.
+    /// The handler: the share of the heal's base cost, or of a vigil's cost before its tuning.
     pub(crate) fn on_delayed_proc(self, fight: &mut Fight<PaladinAgent>, spell: SpellId) {
-        let base = fight.spells[spell].cost.map_or(0, |cost| cost.base);
+        let vigil = fight.agent.vigil_allies.iter().find(|v| v.cast == spell);
+        let base = match vigil {
+            Some(vigil) => vigil.refund_cost,
+            None => fight.spells[spell].cost.map_or(0, |cost| cost.base),
+        };
         fight.add_mana(f64::from(base) * self.refund, self.metrics);
     }
 }

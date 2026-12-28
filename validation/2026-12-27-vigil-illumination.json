@@ -1,0 +1,46 @@
+{
+  "question": "How often, and for how much, Illumination refunds a spent Light's Vigil",
+  "source": "foreverlogs.gg public raid reports, mana gain events of Illumination (1310908) beside the heals of Light's Vigil rank 3 (1311596)",
+  "reports": [
+    4457,
+    4476,
+    4478,
+    4485,
+    4491,
+    4492,
+    4501
+  ],
+  "excluded": "4458, a second upload of the raid in 4457",
+  "report_starts": [
+    "2026-12-23T19:10Z",
+    "2026-12-27T01:27Z"
+  ],
+  "paladins": 7,
+  "fights": 47,
+  "method": "Heals of one source within 300 ms are one spent vigil. Critical targets are counted once each. Refunds are Illumination gains from 60 ms before to 600 ms after the first heal, without Holy Shock's own (227 or 228 mana). Fully overhealed heals may not carry the crit flag, so some vigils with no counted crit have a refund.",
+  "vigils": 135,
+  "refunds_by_observed_crits": {
+    "0": {
+      "none": 39,
+      "one": 12
+    },
+    "1": {
+      "none": 11,
+      "one": 46
+    },
+    "2_or_more": {
+      "none": 3,
+      "one": 24,
+      "two": 0
+    }
+  },
+  "refund_mana": 938,
+  "refunds_at_938": 81,
+  "refunds_above_938": 0,
+  "refund_cut_by_full_mana": [
+    629
+  ],
+  "rank_3_cost_before_tuning": 1340,
+  "rank_3_cost_now": 1070,
+  "share": 0.7
+}
