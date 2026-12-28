@@ -198,6 +198,22 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (6220, 1.55),
     (6904, 1.45),
     (9418, 1.95),
+    // Further public Forever counts by item, with sample sizes in docs/mechanics.md.
+    // EV-0136
+    (2256, 0.95),
+    (3194, 1.95),
+    (7730, 2.0),
+    (8190, 0.95),
+    (15814, 1.0),
+    (17738, 2.0),
+    // EV-0153. Naraxis' Fang shares the poison but was excluded from this count.
+    (5752, 2.05),
+    // EV-0183
+    (3336, 0.95),
+    (13399, 2.0),
+    // EV-0300 and EV-0319
+    (15853, 2.0),
+    (12777, 1.0),
     // Felstriker, wowsims/forever EV-0136, count of 1 December 2026: 10,971 procs in 743,591
     // rolling hits of 397 wearers in either hand, 15 November to 1 December, 0.52 (0.51 to 0.53),
     // 0.50 with the swapped stretches kept. Rogues and Warriors both read 0.52.
