@@ -216,6 +216,50 @@ fn measured_damage_proc_rates_are_item_specific_and_forever_only() {
     }
 }
 
+/// Public Forever counts in EV-0136, EV-0153, EV-0183, EV-0300 and EV-0319.
+/// Naraxis' Fang shares Wyvern Tailspike's poison but has no rate of its own.
+#[test]
+fn measured_chance_on_hit_uses_the_item_and_its_own_hand() {
+    for (id, name, speed, ppm) in [
+        (2256, "Skeletal Club", 2.6, 0.95),
+        (3194, "Black Malice", 3.3, 1.95),
+        (3336, "Flesh Piercer", 2.0, 0.95),
+        (4449, "Naraxis' Fang", 1.6, 1.08),
+        (5752, "Wyvern Tailspike", 1.8, 2.05),
+        (7730, "Cobalt Crusher", 3.2, 2.0),
+        (8190, "Hanzo Sword", 1.5, 0.95),
+        (12777, "Blazing Rapier", 2.4, 1.0),
+        (13399, "Gargoyle Shredder Talons", 1.8, 2.0),
+        (15814, "Hameya's Slayer", 2.0, 1.0),
+        (15853, "Windreaper", 2.3, 2.0),
+        (17738, "Claw of Celebras", 1.8, 2.0),
+    ] {
+        let (fixture, slot) = match id {
+            3194 | 7730 => ("production-retribution-paladin", MAIN_HAND),
+            13399 | 17738 => ("apl-rogue-combo-energy", MAIN_HAND + 1),
+            15853 => ("warrior-bonechill-hammer", MAIN_HAND),
+            _ => ("apl-rogue-combo-energy", MAIN_HAND),
+        };
+        let mut req = request(fixture);
+        let player = &mut req["raid"]["parties"][0]["players"][0];
+        player["talentsString"] = json!("");
+        player["equipment"]["items"][slot] = json!({ "id": id });
+        let prepared = prepare_json_with(req.to_string().as_bytes(), "rust", Rules::Forever)
+            .unwrap_or_else(|err| panic!("{name}: {err:?}"));
+        let hand = if slot == MAIN_HAND {
+            "main_hand"
+        } else {
+            "off_hand"
+        };
+        assert_eq!(prepared["melee"][hand]["swing_speed"], speed, "{name}");
+        let chance = swing_chance(&prepared, name);
+        assert!(
+            (chance - speed * ppm / 60.0).abs() < 1e-9,
+            "{name}: {chance} at {speed}"
+        );
+    }
+}
+
 /// The reference keeps Stinging Viper's 3.2.
 #[test]
 fn the_reference_keeps_stinging_vipers_rate() {

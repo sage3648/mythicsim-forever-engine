@@ -2261,7 +2261,7 @@ the Go goldens and exporter uses. The departures:
     speed: Stinging Viper 1.75 (1,328 procs in 16,295 hits, in place of the reference's 3.2),
     Toxic Revenger 1.8 (601 in 10,607), Meteor Shard 1.55 (192 in 4,152), Bite of Serra'kis 1.45
     (99 in 3,101), Stoneslayer 1.95 (537 in 4,200), The Black Knight 0.6 (47 in 2,490) and
-    Heartseeking Crossbow 2.7 (105 in 747 ranged shots). The other rateless chance on hit items
+    Heartseeking Crossbow 2.7 (105 in 747 ranged shots). Items without a measured rate
     keep the assumed 1.08.
   - The public Forever log counts in [EV-0136](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0136-proc-rates-from-the-warcraft-logs-sweep.md)
     and [EV-0183](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0183-proc-rates-of-fifteen-weapons-from-the-second-11-22-sweep.md)
@@ -2272,6 +2272,17 @@ the Go goldens and exporter uses. The departures:
     1.30 (7,076 in 177,455), Wolfsbane 2.25 (1,857 in 14,529) and Barbaric Crossbow
     3.05 (6,999 in 69,394). Only the rate changes, by item ID. Darrowspike also casts
     spell 18276 and retains its reference rate pending a separate count.
+  - Eleven more weapons use item-specific rates from public Forever logs. Each rate is
+    rounded to 0.05 procs per minute of the weapon's base speed. Counts are procs in
+    eligible hits, including applications that missed or met immunity where recorded.
+    EV-0136 measured Skeletal Club 0.95 (2,120 in 51,007), Black Malice 1.95 (657 in
+    6,150), Cobalt Crusher 2.0 (1,083 in 10,085), Hanzo Sword 0.95 (4,288 in 170,608),
+    Hameya's Slayer 1.0 (2,815 in 80,590) and Claw of Celebras 2.0 (3,926 in 64,905).
+    EV-0183 measured Flesh Piercer 0.95 (1,049 in 32,084) and Gargoyle Shredder Talons
+    2.0 (6,111 in 101,134). [EV-0153](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0153-proc-rates-of-45-weapons-from-the-11-19-reports.md) measured Wyvern Tailspike 2.05 (1,893 in 30,779)
+    after excluding wearers of Naraxis' Fang, which shares poison 16400 and keeps the
+    assumed 1.08. [EV-0300](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0300-proc-rate-of-windreaper.md) measured Windreaper 2.0 (1,525 in 20,083).
+    [EV-0319](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0319-proc-rate-of-blazing-rapier.md) measured Blazing Rapier 1.0 (2,143 in 53,435).
   - Waveslicer (18324) rolls 1.95 times a minute: 910 procs in 9,170 landed physical hits of 4
     shamans and a paladin on its 3.1 s speed, 1.92, every wearer 1.81 to 2.06 (reports
     AyTmpNtxB9jbnJ2H, q23Tz8hnZGkvbLx6, NrpM7DJQBKWqbzVF, DpVmH4WRxL72nGwd, H2Zg1jRm93PpTqK4 of
