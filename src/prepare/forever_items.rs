@@ -733,7 +733,20 @@ fn create_weapon_proc_spell(
 /// - Alcor's Sunrazor (14555), 18833: 595 procs in 14,084 eligible hits from six wearers
 ///   across twelve Forever runs, 1.95 per minute (1.84 to 1.99) in either hand. See EV-0221
 ///   in <https://github.com/wowsims/forever/pull/1262>.
-const FOREVER_WEAPON_DAMAGE_PPM: &[(i32, f64)] = &[(6472, 1.75), (13361, 1.95), (14555, 1.95)];
+/// - Additional melee and ranged counts in EV-0136 and EV-0183, listed in docs/mechanics.md.
+///   Darrowspike shares spell 18276 with Bonechill Hammer but has its own proc rate.
+const FOREVER_WEAPON_DAMAGE_PPM: &[(i32, f64)] = &[
+    (6472, 1.75),
+    (10761, 2.95),
+    (13361, 1.95),
+    (13401, 2.05),
+    (14487, 1.95),
+    (14555, 1.95),
+    (19099, 1.35),
+    (19100, 1.3),
+    (267369, 2.25),
+    (272999, 3.05),
+];
 
 fn weapon_damage_proc(env: &mut Environment, proc: &WeaponDamageProc) {
     let ppm = FOREVER_WEAPON_DAMAGE_PPM

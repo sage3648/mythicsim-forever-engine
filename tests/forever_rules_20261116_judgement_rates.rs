@@ -179,6 +179,43 @@ fn measured_one_hand_rates() {
     }
 }
 
+/// Later Forever log counts, by weapon. Darrowspike shares Bonechill Hammer's
+/// damage spell but has no measured rate of its own.
+#[test]
+fn measured_damage_proc_rates_are_item_specific_and_forever_only() {
+    for (id, name, speed, measured, reference) in [
+        (10761, "Coldrage Dagger", 1.5, 2.95, 2.2),
+        (13401, "The Cruel Hand of Timmy", 1.8, 2.05, 0.65),
+        (13984, "Darrowspike", 1.5, 1.0, 1.0),
+        (14487, "Bonechill Hammer", 2.4, 1.95, 1.0),
+        (19099, "Glacial Blade", 1.8, 1.35, 1.4),
+        (19100, "Electrified Dagger", 1.8, 1.3, 1.4),
+        (267369, "Wolfsbane", 3.4, 2.25, 2.7),
+        (272999, "Barbaric Crossbow", 2.0, 3.05, 3.2),
+    ] {
+        let mut req = match id {
+            267369 => request("retribution-paladin-wolfsbane"),
+            272999 => request("marksmanship-hunter-barbaric-crossbow"),
+            _ => request("warrior-bonechill-hammer"),
+        };
+        let player = &mut req["raid"]["parties"][0]["players"][0];
+        // The two rulesets have different talent trees. Neither is needed here.
+        player["talentsString"] = json!("");
+        if id != 272999 {
+            player["equipment"]["items"][MAIN_HAND] = json!({ "id": id });
+        }
+        for (rules, ppm) in [(Rules::Forever, measured), (Rules::GoReference, reference)] {
+            let prepared = prepare_json_with(req.to_string().as_bytes(), "rust", rules)
+                .unwrap_or_else(|err| panic!("{name} {rules:?}: {err:?}"));
+            let chance = swing_chance(&prepared, name);
+            assert!(
+                (chance - ppm * speed / 60.0).abs() < 1e-9,
+                "{name} {rules:?}: {chance} at {speed}"
+            );
+        }
+    }
+}
+
 /// The reference keeps Stinging Viper's 3.2.
 #[test]
 fn the_reference_keeps_stinging_vipers_rate() {
