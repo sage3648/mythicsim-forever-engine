@@ -2263,6 +2263,15 @@ the Go goldens and exporter uses. The departures:
     (99 in 3,101), Stoneslayer 1.95 (537 in 4,200), The Black Knight 0.6 (47 in 2,490) and
     Heartseeking Crossbow 2.7 (105 in 747 ranged shots). The other rateless chance on hit items
     keep the assumed 1.08.
+  - The public Forever log counts in [EV-0136](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0136-proc-rates-from-the-warcraft-logs-sweep.md)
+    and [EV-0183](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0183-proc-rates-of-fifteen-weapons-from-the-second-11-22-sweep.md)
+    give these rates in procs per minute, rounded to 0.05 using the item's base speed.
+    Counts in parentheses are procs per eligible hit sample. Coldrage Dagger 2.95
+    (5,110 in 69,251), The Cruel Hand of Timmy 2.05 (3,278 in 52,949), Bonechill Hammer
+    1.95 (2,353 in 30,221), Glacial Blade 1.35 (4,892 in 119,953), Electrified Dagger
+    1.30 (7,076 in 177,455), Wolfsbane 2.25 (1,857 in 14,529) and Barbaric Crossbow
+    3.05 (6,999 in 69,394). Only the rate changes, by item ID. Darrowspike also casts
+    spell 18276 and retains its reference rate pending a separate count.
   - Waveslicer (18324) rolls 1.95 times a minute: 910 procs in 9,170 landed physical hits of 4
     shamans and a paladin on its 3.1 s speed, 1.92, every wearer 1.81 to 2.06 (reports
     AyTmpNtxB9jbnJ2H, q23Tz8hnZGkvbLx6, NrpM7DJQBKWqbzVF, DpVmH4WRxL72nGwd, H2Zg1jRm93PpTqK4 of
