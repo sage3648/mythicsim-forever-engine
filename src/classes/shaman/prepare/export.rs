@@ -326,6 +326,16 @@ impl Shaman {
                     if damage != 0.0 {
                         maelstrom["damage_per_stack"] = json!(damage);
                     }
+                    // Totem of the Maelstrom 272432 (Forever's rules): Lightning Bolt gives stacks
+                    // at half the talent's rate.
+                    let relic =
+                        sim.character(player).equipment[crate::prepare::items::slot::RANGED].id;
+                    if sim.rules == Rules::Forever && relic == super::items::TOTEM_OF_THE_MAELSTROM
+                    {
+                        maelstrom["bolt_ppm"] = json!(super::talents::maelstrom_bolt_ppm(talent(
+                            "maelstrom_weapon"
+                        )));
+                    }
                     effects.push(maelstrom);
                 }
             }

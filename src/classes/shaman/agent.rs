@@ -1112,6 +1112,7 @@ impl ShamanAgent {
                     per_stack,
                     damage_per_stack,
                     chances,
+                    bolt_ppm,
                     ..
                 } => {
                     for chance in chances {
@@ -1131,6 +1132,7 @@ impl ShamanAgent {
                         aura,
                         *per_stack,
                         *damage_per_stack,
+                        *bolt_ppm,
                         bolts,
                     )?);
                 }
@@ -1663,7 +1665,15 @@ impl Agent for ShamanAgent {
             }
             ShamanAura::MaelstromWeaponTrigger => {
                 let state = fight.agent.maelstrom.expect("Maelstrom Weapon is bound");
-                let chance = fight.agent.maelstrom_chances[spell];
+                // A bolt never rolls the melee chance; with Totem of the Maelstrom it rolls its
+                // own, on the cast time of the bolt that lands.
+                let bolt = fight.spells[spell].class_spell.as_deref() == Some("lightning_bolt");
+                let chance = match fight.landing_cast {
+                    Some((landing, cast_time)) if bolt && landing == spell => {
+                        state.bolt_chance(cast_time)
+                    }
+                    _ => fight.agent.maelstrom_chances[spell],
+                };
                 state.on_spell_hit_dealt(fight, spell, result, chance);
             }
             ShamanAura::RockbiterThreat => {

@@ -265,6 +265,9 @@ pub(crate) fn apply_agentless_totem_effect(sim: &mut Sim, unit: UnitId, item: i3
 /// Totem of Rage (22395), which the Go reference has neither a row nor an effect for, so only
 /// Forever's rules register it.
 pub(crate) const TOTEM_OF_RAGE: i32 = 22395;
+/// Totem of the Maelstrom: a landed Lightning Bolt may give a Maelstrom Weapon stack
+/// (`talents::maelstrom_bolt_ppm`).
+pub(crate) const TOTEM_OF_THE_MAELSTROM: i32 = 272432;
 
 /// Totem of Tides (22345), Isalien's totem, which the Go reference has neither a row nor an
 /// effect for, so only Forever's rules register it (its row is a client item row).

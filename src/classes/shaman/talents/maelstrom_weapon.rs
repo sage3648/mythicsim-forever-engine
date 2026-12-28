@@ -14,6 +14,21 @@ pub(crate) struct MaelstromWeapon {
     cost_mod: ModId,
     /// The damage modifier and its value a stack, when the stacks raise the bolt's damage.
     damage: Option<(ModId, f64)>,
+    /// Totem of the Maelstrom: the stacks a minute of cast time a landed bolt gives, or zero.
+    bolt_ppm: f64,
+}
+
+/// An instant Lightning Bolt rolls the totem on the global cooldown's 1.5 seconds.
+const INSTANT_BOLT: i64 = 1_500_000_000;
+
+/// Totem of the Maelstrom's chance for a bolt cast in `cast_time` nanoseconds.
+pub(crate) fn bolt_chance(ppm: f64, cast_time: i64) -> f64 {
+    let cast_time = if cast_time > 0 {
+        cast_time
+    } else {
+        INSTANT_BOLT
+    };
+    ppm * cast_time as f64 / 60e9
 }
 
 /// The trigger's chance for each spellbook position, absent for a spell it never hears.
@@ -26,6 +41,7 @@ pub(crate) fn bind<A: Agent>(
     aura: &str,
     per_stack: f64,
     damage_per_stack: f64,
+    bolt_ppm: f64,
     bolts: Vec<SpellId>,
 ) -> Result<MaelstromWeapon, String> {
     let trigger = fight.player_aura(trigger)?;
@@ -50,6 +66,7 @@ pub(crate) fn bind<A: Agent>(
         cast_mod,
         cost_mod,
         damage,
+        bolt_ppm,
     })
 }
 
@@ -73,6 +90,11 @@ impl MaelstromWeapon {
         if let Some((damage, _)) = self.damage {
             fight.deactivate_mod(damage);
         }
+    }
+
+    /// Totem of the Maelstrom's chance for the bolt cast in `cast_time`, none without the totem.
+    pub(crate) fn bolt_chance(&self, cast_time: i64) -> Option<f64> {
+        (self.bolt_ppm > 0.0).then(|| bolt_chance(self.bolt_ppm, cast_time))
     }
 
     /// OnCastComplete: a Lightning Bolt spends the buff.
