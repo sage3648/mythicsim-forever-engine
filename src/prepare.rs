@@ -406,7 +406,19 @@ fn without_buffs(request: &mut serde_json::Value) {
             clear(party, &["buffs"]);
             if let Some(players) = party.get_mut("players").and_then(|p| p.as_array_mut()) {
                 for player in players {
-                    clear(player, &["buffs", "consumables", "consumes"]);
+                    // Bonus stats are changes to simulate, not part of the exported sheet.
+                    // Including a crit sweep here would solve its rating back out of the
+                    // character's crit per point of Agility or Intellect.
+                    clear(
+                        player,
+                        &[
+                            "buffs",
+                            "consumables",
+                            "consumes",
+                            "bonusStats",
+                            "bonus_stats",
+                        ],
+                    );
                 }
             }
         }
