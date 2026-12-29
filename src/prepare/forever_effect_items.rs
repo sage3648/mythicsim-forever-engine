@@ -493,21 +493,28 @@ pub(crate) fn triggered_dot(item: i32, spell_id: i32) -> Option<&'static Spell> 
         .map(|triggered| must_find(triggered.dot_spell_id))
 }
 
-/// A chance on hit whose hit deals `multiplier` times its damage to a target that faces the
-/// wearer, as the tooltip states it.
+/// A chance on hit whose damage depends on the wearer's position relative to the target.
 pub(crate) struct FacingDamageItem {
     pub(crate) item_id: i32,
     /// The spell the chance on hit casts.
     pub(crate) spell_id: i32,
     pub(crate) multiplier: f64,
+    pub(crate) requires_front: bool,
 }
 
-/// The chance on hit items that deal more to a target facing the wearer.
-pub(crate) const FACING_DAMAGE_ITEMS: [FacingDamageItem; 2] = [
+pub(crate) const FACING_DAMAGE_ITEMS: [FacingDamageItem; 3] = [
+    FacingDamageItem {
+        // Barman Shanker's Rend doubles from behind (SpellEffect 1325623).
+        item_id: 12791,
+        spell_id: 1300787,
+        multiplier: 2.0,
+        requires_front: false,
+    },
     FacingDamageItem {
         // Split's second aura (1336981) triples all five ticks when applied from the front.
         item_id: 280207,
         spell_id: 1308463,
+        requires_front: true,
         multiplier: 3.0,
     },
     FacingDamageItem {
@@ -516,15 +523,13 @@ pub(crate) const FACING_DAMAGE_ITEMS: [FacingDamageItem; 2] = [
         // applies.
         item_id: 286430,
         spell_id: 1320269,
+        requires_front: true,
         multiplier: 2.0,
     },
 ];
 
-/// After a chance on hit item registered its spell: a hit that deals more to a target facing the
-/// wearer takes its multiplier as the spell's damage multiplier when the target faces the
-/// character for the whole fight. That is a character in front of the target (the request's
-/// `inFrontOfTarget`, which Backstab, Shred and Ambush read) or one a target swings at, since a
-/// target faces its tank. A character behind the target deals the row's own amount.
+/// Facing is fixed for the fight. As for Backstab, the request sets the position.
+/// A target swinging at its tank faces the tank even without an explicit front flag.
 pub(crate) fn apply_facing_damage(env: &mut Environment, item: i32) {
     let Some(facing) = FACING_DAMAGE_ITEMS
         .iter()
@@ -533,7 +538,8 @@ pub(crate) fn apply_facing_damage(env: &mut Environment, item: i32) {
         return;
     };
     let unit = env.player;
-    if !(env.sim.unit(unit).pseudo_stats.in_front_of_target || env.tanking()) {
+    let in_front = env.sim.unit(unit).pseudo_stats.in_front_of_target || env.tanking();
+    if in_front != facing.requires_front {
         return;
     }
     let spell = env

@@ -206,6 +206,8 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (8190, 0.95),
     (15814, 1.0),
     (17738, 2.0),
+    // EV-0146. Barman Shanker, 16,555 procs on 251,513 eligible hits.
+    (12791, 1.95),
     // EV-0153. Naraxis' Fang shares the poison but was excluded from this count.
     (5752, 2.05),
     // EV-0183
