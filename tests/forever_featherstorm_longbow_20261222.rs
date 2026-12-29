@@ -31,6 +31,10 @@ fn turret(iterations: u32) -> Value {
 
 /// The turret request with Featherstorm Longbow in place of its Eaglehorn Long Bow.
 fn turret_with_featherstorm(iterations: u32) -> Value {
+    turret_with_bow(iterations, FEATHERSTORM_LONGBOW)
+}
+
+fn turret_with_bow(iterations: u32, id: i64) -> Value {
     let mut request = turret(iterations);
     let ranged = request["raid"]["parties"][0]["players"][0]["equipment"]["items"]
         .as_array_mut()
@@ -38,7 +42,7 @@ fn turret_with_featherstorm(iterations: u32) -> Value {
         .iter_mut()
         .find(|item| item["id"] == EAGLEHORN_LONG_BOW)
         .expect("the turret request wears Eaglehorn Long Bow");
-    *ranged = json!({ "id": FEATHERSTORM_LONGBOW });
+    *ranged = json!({ "id": id });
     request
 }
 
@@ -85,6 +89,32 @@ fn bow_proc(prepared: &Value) -> &Value {
                 .is_some_and(|aura| aura.contains("Featherstorm Longbow"))
         })
         .expect("the bow's chance on hit")
+}
+
+#[test]
+fn bow_of_searing_arrows_rolls_its_own_rate_and_deals_fire_damage() {
+    let fight = prepared(&turret_with_bow(30, 2825));
+    let arrow = fight["effects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["trigger_aura"] == "Bow of Searing Arrows")
+        .expect("Searing Arrow");
+    let chances = arrow["chances"].as_array().unwrap();
+    assert!(!chances.is_empty());
+    for roll in chances {
+        let chance = roll["chance"].as_f64().unwrap();
+        assert!((chance - 4.9 * 2.7 / 60.0).abs() < 1e-9, "{chance}");
+    }
+    let player = simulate(&fight);
+    let hit = player["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"]["spellId"] == 29638)
+        .expect("Searing Arrow hit");
+    assert_eq!(hit["spellSchool"], 4);
+    assert!(summed(hit, "damage") > 0.0);
 }
 
 /// The bow rolls 1.95 procs a minute of its own 2.9 second speed on every hit that rolls it.

@@ -200,7 +200,11 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (9418, 1.95),
     // Further public Forever counts by item, with sample sizes in docs/mechanics.md.
     // EV-0136
+    // Scorpion Sting, 2,096 procs on 54,256 hits in either hand.
+    (1265, 0.95),
     (2256, 0.95),
+    // Bow of Searing Arrows, 2,876 procs on 13,102 hits with the bow.
+    (2825, 4.9),
     (3194, 1.95),
     (7730, 2.0),
     (8190, 0.95),
