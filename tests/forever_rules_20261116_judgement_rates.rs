@@ -334,6 +334,23 @@ fn gravestone_war_axe_rolls_creeping_mold_at_its_measured_rate() {
     assert!(action["targets"][0]["tickRange"]["count"].as_f64().unwrap() > 0.0);
 }
 
+#[test]
+fn scorpion_sting_rolls_its_measured_rate_and_deals_periodic_nature_damage() {
+    let req = retribution_wearing(&[(MAIN_HAND, 1265)]);
+    let fight = prepared(&req, Rules::Forever);
+    let chance = swing_chance(&fight, "Scorpion Sting");
+    assert!((chance - 0.95 * 2.4 / 60.0).abs() < 1e-9, "{chance}");
+    let result = run(&fight);
+    let poison = result["raidMetrics"]["parties"][0]["players"][0]["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"]["spellId"] == 18208)
+        .expect("Scorpion Sting poison");
+    assert_eq!(poison["spellSchool"], 8);
+    assert!(poison["targets"][0]["tickRange"]["count"].as_f64().unwrap() > 0.0);
+}
+
 /// The reference keeps Stinging Viper's 3.2.
 #[test]
 fn the_reference_keeps_stinging_vipers_rate() {

@@ -2288,6 +2288,14 @@ the Go goldens and exporter uses. The departures:
     counted 16,555 procs on 251,513 eligible hits. Rend (1300787) ticks seven times for 14
     base damage from the front or 28 from behind (SpellEffect 1325622 and 1325623, client
     1.60.1.71619). Facing stays fixed for the fight. Targets are assumed to accept bleeds.
+  - [EV-0136](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0136-proc-rates-from-the-warcraft-logs-sweep.md)
+    measured Scorpion Sting (1265) at 0.97 procs per minute across 59 wearers
+    and Bow of Searing Arrows (2825) at 4.88 across 19. The rounded rates of
+    0.95 and 4.90 give 3.8% per landed sword hit and 22.05% per landed bow hit
+    at their respective speeds of 2.4 and 2.7 seconds. Client 1.60.1.71619
+    gives the poison 13 Nature damage every 5 seconds for 25 seconds (18208)
+    and the arrow 23 to 33 Fire damage (29638). These rates are estimates.
+    The arrow retains its client missile speed of 35 yards per second.
   - Brain Hacker (1263) rolls 0.95 times a minute on its 3.5 second speed.
     [EV-0132](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0132-destiny-and-brain-hacker-rates.md)
     counted 990 procs in 18,309 hits across nine wearers. Spell 17148 deals 200 to 300
