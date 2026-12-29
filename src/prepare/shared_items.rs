@@ -236,6 +236,10 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     (12974, 0.6),
     (13040, 2.7),
     (647, 1.0),
+    // EV-0132: Brain Hacker, 990 procs in 18,309 hits after excluding weapon swaps.
+    (1263, 0.95),
+    // EV-0003: Gravestone War Axe, 116 applications in three dungeon runs.
+    (13983, 1.9),
     (13285, 2.05),
     (18324, 1.95),
     (260205, 2.75),

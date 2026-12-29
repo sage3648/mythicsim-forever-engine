@@ -2288,6 +2288,15 @@ the Go goldens and exporter uses. The departures:
     counted 16,555 procs on 251,513 eligible hits. Rend (1300787) ticks seven times for 14
     base damage from the front or 28 from behind (SpellEffect 1325622 and 1325623, client
     1.60.1.71619). Facing stays fixed for the fight. Targets are assumed to accept bleeds.
+  - Brain Hacker (1263) rolls 0.95 times a minute on its 3.5 second speed.
+    [EV-0132](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0132-destiny-and-brain-hacker-rates.md)
+    counted 990 procs in 18,309 hits across nine wearers. Spell 17148 deals 200 to 300
+    Physical damage before mitigation (SpellEffect 694524, client 1.60.1.71619).
+    The 30% increase to enemy casting time for 30 seconds has no simulated target cast timer.
+  - Gravestone War Axe (13983) rolls 1.9 times a minute on its 3.4 second speed.
+    [EV-0003](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0003-weapon-rates-end-game-dungeons.md)
+    counted 116 procs in three dungeon runs of one wearer. Creeping Mold (18289) still
+    deals 42 base Nature damage every three seconds for 12 seconds.
   - Waveslicer (18324) rolls 1.95 times a minute: 910 procs in 9,170 landed physical hits of 4
     shamans and a paladin on its 3.1 s speed, 1.92, every wearer 1.81 to 2.06 (reports
     AyTmpNtxB9jbnJ2H, q23Tz8hnZGkvbLx6, NrpM7DJQBKWqbzVF, DpVmH4WRxL72nGwd, H2Zg1jRm93PpTqK4 of

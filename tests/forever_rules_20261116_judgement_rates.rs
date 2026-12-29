@@ -293,6 +293,47 @@ fn barman_shanker_doubles_rend_only_from_behind() {
     }
 }
 
+#[test]
+fn brain_hacker_hits_for_physical_damage_under_forever_rules() {
+    let req = retribution_wearing(&[(MAIN_HAND, 1263)]);
+    let fight = prepared(&req, Rules::Forever);
+    let chance = swing_chance(&fight, "Brain Hacker");
+    assert!((chance - 0.95 * 3.5 / 60.0).abs() < 1e-9);
+    let hit = fight["effects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["trigger_aura"] == "Brain Hacker")
+        .unwrap();
+    assert_eq!(hit["landed_only"], true);
+    assert_eq!(hit["average"], 250.0);
+    assert!((hit["variance"].as_f64().unwrap() - 0.4).abs() < 1e-6);
+    let result = run(&fight);
+    let action = result["raidMetrics"]["parties"][0]["players"][0]["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|action| action["id"]["spellId"] == 17148)
+        .expect("Brain Hacker hit");
+    assert!(action["targets"][0]["damage"].as_f64().unwrap() > 0.0);
+}
+
+#[test]
+fn gravestone_war_axe_rolls_creeping_mold_at_its_measured_rate() {
+    let req = retribution_wearing(&[(MAIN_HAND, 13983)]);
+    let fight = prepared(&req, Rules::Forever);
+    let chance = swing_chance(&fight, "Gravestone War Axe");
+    assert!((chance - 1.9 * 3.4 / 60.0).abs() < 1e-9);
+    let result = run(&fight);
+    let action = result["raidMetrics"]["parties"][0]["players"][0]["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|action| action["id"]["spellId"] == 18289)
+        .expect("Creeping Mold");
+    assert!(action["targets"][0]["tickRange"]["count"].as_f64().unwrap() > 0.0);
+}
+
 /// The reference keeps Stinging Viper's 3.2.
 #[test]
 fn the_reference_keeps_stinging_vipers_rate() {

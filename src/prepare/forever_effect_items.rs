@@ -165,6 +165,21 @@ pub(crate) const ON_USE_DAMAGE_ITEMS: [OnUseDamageItem; 1] = [OnUseDamageItem {
 /// The chance on hit weapons, as `forever_items_generated::CHANCE_ON_HIT_ITEMS` lists the
 /// reference's: the damage row is its own trigger.
 pub(crate) const CHANCE_ON_HIT_ITEMS: &[Registration] = &[
+    // Brain Hacker (17148) deals a Physical hit. No enemy spell cast timer is modelled.
+    Registration::Proc(
+        ProcKind::Damage,
+        SpellDataProc {
+            buff_spell_id: 17148,
+            is_weapon_proc: true,
+            trigger_spell_id: 17148,
+            rateless: true,
+            ..SpellDataProc::EMPTY
+        },
+        &[ItemVariant {
+            item_id: 1263,
+            item_name: "Brain Hacker",
+        }],
+    ),
     Registration::Proc(
         ProcKind::Damage,
         SpellDataProc {
