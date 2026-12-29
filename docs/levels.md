@@ -28,6 +28,8 @@ Base stats (`character::base_stats`) move to the level (`levels::base_stats_at_l
 
 The sheet describes the character in its own gear, which a Best Gear or Droptimizer set swaps out. The worker sends that gear as `characterSheet.equipment`, and the calibration pass wears it, so a candidate is simmed with the character's own calibration: solved against the swapped gear, the solve would absorb most of a candidate's own crit (Robe of the Archmage's 1% read as 0.47%, `tests/levels_20261108.rs`).
 
+The calibration pass leaves out `bonusStats` (`bonus_stats`). Stat weights and sweeps vary these bonuses against a fixed sheet. Including the bonus in the solve changed crit per Agility or Intellect at each point and could cancel the entire crit change. The real pass still adds the bonus once. The melee and spell cases in `tests/levels_20261108.rs` check that 14 rating moves crit by one percentage point in either direction.
+
 The calibration pass also drops the request's item swap (`itemSwap`, `enableItemSwap`). The sheet was read with nothing swapped, and a swap set built for the simmed gear can be one the engine refuses over the sheet's own weapons: a Droptimizer's two-hander candidate swapped over a sheet read in a one-hander and shield was refused as an off hand swap (a level 27 Retribution Paladin, 9 Nov, `tests/levels_20261108.rs`).
 
 The client carries no per-level crit tables and wago.tools was down on 7 Nov, so the calibration is the source today. It makes the character's total crit, health and mana match its sheet; the marginal crit of a point of agility is then exact only to the extent that the constant part of crit (base and gear) is what the engine has.

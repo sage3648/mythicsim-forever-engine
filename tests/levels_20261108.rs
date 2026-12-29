@@ -161,6 +161,48 @@ fn a_swapped_item_keeps_its_crit() {
     );
 }
 
+/// Stat weights and sweeps change bonus stats on the same exported character. Each 14 rating
+/// must still move crit by one percentage point after solving the character's base stats.
+#[test]
+fn levelling_crit_sweeps_keep_the_same_calibration() {
+    for (name, field, rating, chance) in [
+        (
+            "arms-warrior-L30",
+            "bonusStats",
+            "StatMeleeCritRating",
+            "PhysicalCritPercent",
+        ),
+        (
+            "frost-mage-L20",
+            "bonus_stats",
+            "StatSpellCritRating",
+            "SpellCritPercent",
+        ),
+    ] {
+        let mut req = request(name);
+        let gear = player(&mut req)["equipment"].clone();
+        player(&mut req)["characterSheet"]["equipment"] = gear;
+        let crit = |r: &Value| {
+            prepare(r).unwrap()["player"]["stats"][chance]
+                .as_f64()
+                .unwrap()
+        };
+        let base = crit(&req);
+        let index =
+            forever_engine::contracts::request::enum_number("proto.Stat", rating).unwrap() as usize;
+        for points in [-70.0, -14.0, 14.0, 70.0] {
+            let mut bonus = vec![0.0; index + 1];
+            bonus[index] = points;
+            player(&mut req)[field] = serde_json::json!({"stats": bonus});
+            let change = crit(&req) - base;
+            assert!(
+                (change - points / 14.0).abs() < 1e-9,
+                "{name}: {points} rating moved crit by {change}"
+            );
+        }
+    }
+}
+
 /// A class's own raid buff is the rank the levelling character knows: Arcane Brilliance is a
 /// level 56 book, so a level 20 mage buffs with Arcane Intellect rank 2 (1460, learned at 14),
 /// not the raid's +31 Intellect.
