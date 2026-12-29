@@ -937,8 +937,22 @@ impl<A: Agent> Fight<A> {
         }
     }
 
+    /// A spell flagged Cooldown On Event waits its whole cooldown from the end of its buff. The
+    /// cooldown the cast started runs until then, as Inner Focus and Presence of Mind do.
+    fn start_cooldowns_on_expire(&mut self, aura: AuraRef) {
+        for position in 0..self.cooldowns_on_expire.len() {
+            let (buff, spell) = self.cooldowns_on_expire[position];
+            if buff == aura {
+                if let Some((timer, duration)) = self.spells[spell].cd {
+                    self.timers[timer] = self.now + duration;
+                }
+            }
+        }
+    }
+
     fn on_expire(&mut self, aura: AuraRef) {
         self.multiply_damage_taken_for(aura, true);
+        self.start_cooldowns_on_expire(aura);
         match self.aura(aura).behavior {
             AuraBehavior::Dot(dot) => {
                 self.dot_on_expire(dot);

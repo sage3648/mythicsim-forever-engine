@@ -1,0 +1,87 @@
+{
+  "question": "Does a spell flagged Cooldown On Event start its cooldown at the end of its buff, and does a warrior's own hit on themselves give Enrage",
+  "source": "foreverlogs.gg public raid reports, encounter timelines of fights of 150 seconds or longer, read on 2026-12-29; a raid uploaded twice is read once",
+  "cooldowns": {
+    "fights": 255,
+    "method": "One application of the buff, its end and the next application by the same player in one fight. Buffs up at the pull are left out. held_3s counts buffs up 3 seconds or more, earliest_after_end_s is their soonest recast after the end, contradictions are recasts a full cooldown after the cast but less than one after the end.",
+    "spells": {
+      "18288": {
+        "recasts": 245,
+        "held_3s": 40,
+        "earliest_after_end_s": 179.994
+      },
+      "14751": {
+        "recasts": 193,
+        "held_3s": 110,
+        "earliest_after_end_s": 179.992
+      },
+      "12043": {
+        "recasts": 129,
+        "held_3s": 5,
+        "earliest_after_end_s": 189.532
+      },
+      "14177": {
+        "recasts": 117,
+        "held_3s": 8,
+        "earliest_after_end_s": 39.523,
+        "sooner_than_either_start": 2
+      },
+      "20216": {
+        "recasts": 82,
+        "held_3s": 16,
+        "earliest_after_end_s": 121.46
+      },
+      "17116": {
+        "recasts": 68,
+        "held_3s": 13,
+        "earliest_after_end_s": 190.609
+      },
+      "16188": {
+        "recasts": 49,
+        "held_3s": 3,
+        "earliest_after_end_s": 180.892
+      }
+    },
+    "contradictions": 0
+  },
+  "enrage": {
+    "fights": 437,
+    "method": "Hits on warriors who gain Enrage (12880) in the fight, with no other damage on them within 100 ms; a gain is an apply or refresh up to 100 ms after the hit.",
+    "own_hits": {
+      "1293537": [
+        0,
+        388
+      ],
+      "1298630": [
+        0,
+        206
+      ],
+      "1258971": [
+        0,
+        104
+      ],
+      "13241": [
+        0,
+        20
+      ],
+      "1231579": [
+        0,
+        11
+      ],
+      "1269557": [
+        0,
+        1
+      ]
+    },
+    "others_first_255_fights": {
+      "normal": [
+        7835,
+        44534
+      ],
+      "crit": [
+        600,
+        738
+      ]
+    }
+  }
+}

@@ -4112,6 +4112,12 @@ pub enum Effect {
         aura: String,
         changes: Vec<SpellModChange>,
     },
+    /// Forever's rules: a spell the client flags Cooldown On Event (attribute 0, bit
+    /// 0x2000000) starts its cooldown when its buff ends, not at the cast.
+    CooldownOnExpire {
+        spell_id: i32,
+        aura: String,
+    },
     InertListener {
         unit: String,
         aura: String,
@@ -5264,6 +5270,10 @@ pub enum Effect {
         physical_damage_done: f64,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         crit_physical_damage_done: Option<f64>,
+        /// Forever's rules: a hit the warrior deals to themselves, as the Goblin Sapper Charge's
+        /// half on its user, gives no Enrage.
+        #[serde(default, skip_serializing_if = "is_false")]
+        ignores_own_hits: bool,
     },
     /// Improved Hamstring: a landed Hamstring activates the root on the target at a chance,
     /// after a delay.
@@ -6229,6 +6239,7 @@ impl Effect {
             Effect::StackingCdOnUse { .. } => "stacking_cd_on_use",
             Effect::ShieldOnHeal { .. } => "shield_on_heal",
             Effect::InstantCastAura { .. } => "instant_cast_aura",
+            Effect::CooldownOnExpire { .. } => "cooldown_on_expire",
             Effect::InertListener { .. } => "inert_listener",
             Effect::ShadowBolt {} => "shadow_bolt",
             Effect::Immolate { .. } => "immolate",

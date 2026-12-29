@@ -899,6 +899,7 @@ impl Warrior {
                     if sim.rules == Rules::Forever {
                         effect["crit_physical_damage_done"] =
                             json!(f64::from(self.talent("enrage") * 5) / 100.0);
+                        effect["ignores_own_hits"] = json!(true);
                     }
                     effects.push(effect);
                     if let Some(effect) =

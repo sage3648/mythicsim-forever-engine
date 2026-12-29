@@ -1920,6 +1920,8 @@ pub(crate) struct Fight<A: Agent> {
     pub(crate) shields_on_heal: Vec<healer_gear::ShieldOnHeal>,
     /// The instant cast auras: [`Effect::InstantCastAura`].
     pub(crate) instant_casts: Vec<healer_gear::InstantCast>,
+    /// The buffs whose end starts their spell's cooldown: [`Effect::CooldownOnExpire`].
+    pub(crate) cooldowns_on_expire: Vec<(AuraRef, SpellId)>,
     /// Go `rageBar`, for a player that has one.
     pub(crate) rage: Option<rage::RageBar>,
     /// Single aura exclusive categories the runtime enforces.
@@ -4468,6 +4470,7 @@ impl<A: Agent> Fight<A> {
             stacking_cds: Vec::new(),
             shields_on_heal: Vec::new(),
             instant_casts: Vec::new(),
+            cooldowns_on_expire: Vec::new(),
             player: Player::initial(&config),
             cast_speed: config.cast_speed,
             targets: vec![
@@ -5710,6 +5713,17 @@ impl<A: Agent> Fight<A> {
                     .push(healer_gear::InstantCast { mods, spends });
                 fight.aura_mut(aura).behavior =
                     AuraBehavior::InstantCast(fight.instant_casts.len() - 1);
+            }
+            if let Effect::CooldownOnExpire { spell_id, aura } = effect {
+                let aura = fight.player_aura(aura)?;
+                let spell = fight
+                    .spells
+                    .iter()
+                    .position(|spell| {
+                        spell.id.spell_id == *spell_id && spell.id.item_id == 0 && spell.id.tag == 0
+                    })
+                    .ok_or_else(|| format!("no spell {spell_id} starts its cooldown on expiry"))?;
+                fight.cooldowns_on_expire.push((aura, spell));
             }
             // A healer's on-use aura of spell mods: one dynamic mod per kind and amount, over the
             // spells it changes.
