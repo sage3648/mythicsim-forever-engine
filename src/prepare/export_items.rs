@@ -2251,9 +2251,17 @@ fn proc_damage_shape_with(
     );
     let defense = env.sim.spell(spell_at(env, position)).defense_type;
     let outcome = proc_hit_outcome(defense, damage.cannot_crit());
+    // Brain Hacker's cast slow cannot affect the target's melee swings. Export only
+    // its direct hit, and keep refusing any other debuff on this row.
+    let brain_hacker = damage.id == 17148
+        && env.sim.rules == super::sim::Rules::Forever
+        && damage
+            .debuff_effects()
+            .into_iter()
+            .all(|i| damage.effect_n(i).aura == dbcenums::A_MOD_CASTING_SPEED_NOT_STACK);
     if direct.is_nil() && periodic.is_nil() {
         return Err("deals no damage");
-    } else if damage.debuffs_the_target() && damage.id != 1309005 {
+    } else if damage.debuffs_the_target() && damage.id != 1309005 && !brain_hacker {
         return Err("debuffs the target");
     } else if !periodic.is_nil() && (direct.hits_an_area() || direct.chain_targets > 1) {
         return Err("spreads and leaves a damage over time");
