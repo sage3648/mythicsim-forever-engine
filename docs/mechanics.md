@@ -2283,6 +2283,11 @@ the Go goldens and exporter uses. The departures:
     after excluding wearers of Naraxis' Fang, which shares poison 16400 and keeps the
     assumed 1.08. [EV-0300](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0300-proc-rate-of-windreaper.md) measured Windreaper 2.0 (1,525 in 20,083).
     [EV-0319](https://github.com/wowsims/forever/blob/master/docs/evidence/EV-0319-proc-rate-of-blazing-rapier.md) measured Blazing Rapier 1.0 (2,143 in 53,435).
+  - [Barman Shanker (12791)](https://www.wowhead.com/forever/item=12791) rolls 1.95 times a
+    minute on its 2.0 second speed. [EV-0146](https://github.com/wowsims/forever/blob/46742a71b2bac3092d252ede0d7c838b494cc514/docs/evidence/EV-0146-proc-rates-of-six-weapons-from-the-11-17-reports.md)
+    counted 16,555 procs on 251,513 eligible hits. Rend (1300787) ticks seven times for 14
+    base damage from the front or 28 from behind (SpellEffect 1325622 and 1325623, client
+    1.60.1.71619). Facing stays fixed for the fight. Targets are assumed to accept bleeds.
   - Waveslicer (18324) rolls 1.95 times a minute: 910 procs in 9,170 landed physical hits of 4
     shamans and a paladin on its 3.1 s speed, 1.92, every wearer 1.81 to 2.06 (reports
     AyTmpNtxB9jbnJ2H, q23Tz8hnZGkvbLx6, NrpM7DJQBKWqbzVF, DpVmH4WRxL72nGwd, H2Zg1jRm93PpTqK4 of

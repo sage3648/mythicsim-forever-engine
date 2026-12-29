@@ -216,7 +216,7 @@ fn measured_damage_proc_rates_are_item_specific_and_forever_only() {
     }
 }
 
-/// Public Forever counts in EV-0136, EV-0153, EV-0183, EV-0300 and EV-0319.
+/// Public Forever counts in EV-0136, EV-0146, EV-0153, EV-0183, EV-0300 and EV-0319.
 /// Naraxis' Fang shares Wyvern Tailspike's poison but has no rate of its own.
 #[test]
 fn measured_chance_on_hit_uses_the_item_and_its_own_hand() {
@@ -229,6 +229,7 @@ fn measured_chance_on_hit_uses_the_item_and_its_own_hand() {
         (7730, "Cobalt Crusher", 3.2, 2.0),
         (8190, "Hanzo Sword", 1.5, 0.95),
         (12777, "Blazing Rapier", 2.4, 1.0),
+        (12791, "Barman Shanker", 2.0, 1.95),
         (13399, "Gargoyle Shredder Talons", 1.8, 2.0),
         (15814, "Hameya's Slayer", 2.0, 1.0),
         (15853, "Windreaper", 2.3, 2.0),
@@ -257,6 +258,38 @@ fn measured_chance_on_hit_uses_the_item_and_its_own_hand() {
             (chance - speed * ppm / 60.0).abs() < 1e-9,
             "{name}: {chance} at {speed}"
         );
+    }
+}
+
+#[test]
+fn barman_shanker_doubles_rend_only_from_behind() {
+    for (front, tank, tick) in [
+        (false, false, 28.0),
+        (true, false, 14.0),
+        (false, true, 14.0),
+    ] {
+        let mut req = request("apl-rogue-combo-energy");
+        let player = &mut req["raid"]["parties"][0]["players"][0];
+        player["talentsString"] = json!("");
+        player["equipment"]["items"][MAIN_HAND] = json!({"id": 12791});
+        player["inFrontOfTarget"] = json!(front);
+        if tank {
+            req["raid"]["tanks"] = json!([{"type": "Player", "index": 0}]);
+        }
+        let prepared =
+            prepare_json_with(req.to_string().as_bytes(), "rust", Rules::Forever).unwrap();
+        let result = run(&prepared);
+        let rend = result["raidMetrics"]["parties"][0]["players"][0]["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|action| action["id"]["spellId"] == 1300787)
+            .expect("Barman Shanker's Rend");
+        let ticks = &rend["targets"][0]["tickRange"];
+        assert!(ticks["count"].as_f64().unwrap() > 0.0);
+        for key in ["min", "max"] {
+            assert_eq!(ticks[key], tick, "front={front}, tank={tank}");
+        }
     }
 }
 
