@@ -42,6 +42,23 @@ class ReadTooltipTest(unittest.TestCase):
         self.assertEqual(stated["stats"][17], 10)
         self.assertEqual(live.bonus_row(1465, "Tigerbane", stated)["melee_attack_power_versus"], {"MobTypeBeast": 9})
 
+    def test_conditional_equips_from_forever_tooltips(self):
+        attack = "melee_attack_power_versus"
+        spell = "spell_damage_versus"
+        for item, name, line, field, target, amount in [
+            (18694, "Shadowy Mail Greaves", "+18 Attack Power against Humanoids.",
+             attack, "MobTypeHumanoid", 18),
+            (275700, "Glaive Thrower Muffler", "+15 Attack Power against Mechanical units.",
+             attack, "MobTypeMechanical", 15),
+            (22336, "Draconian Aegis of the Legion",
+             "Increases damage done to Dragonkin by magical spells and effects by up to 9.",
+             spell, "MobTypeDragonkin", 9),
+        ]:
+            with self.subTest(item=item):
+                stated = live.read_tooltip(tooltip("Equip: " + line))
+                self.assertEqual(stated["stats"], {})
+                self.assertEqual(live.bonus_row(item, name, stated)[field], {target: amount})
+
     def test_winter_hats_lose_their_cloth_armor_only_on_the_cosmetic_tooltip(self):
         cosmetic = live.read_tooltip(tooltip("Item Level 1", "Head"))
         cloth = live.read_tooltip(tooltip("Item Level 1", "Head", "Cloth", "2 Armor"))

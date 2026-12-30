@@ -126,13 +126,19 @@ SEAL_SPELL_LINE = re.compile(
 # the item row. For example, Tigerbane has +10 Attack Power and another +9 against
 # Beasts. Items with more than one creature line keep each target separately.
 # Includes the Royal Seals, the Argent Dawn trinkets, Ursol'lok's Paws and the
-# leveling gear checked against the Forever tooltips on 22 December 2026.
+# leveling gear checked against Forever tooltips. The 30 December 2026 pass also
+# matched reference gear to the planner and the individual creature lines.
 VERSUS_ITEMS = {
-    1465, 2169, 4771, 6314, 6695, 7683, 7731, 7756, 8180, 10573,
-    10787, 10796, 11628, 11745, 13017, 13019, 13044, 13209, 13954, 18465,
-    18467, 18471, 18473, 18737, 19812, 217314, 272998, 273033, 273456, 273809,
-    274292, 274385, 279864, 279899, 284573, 284702, 285095, 285100, 285328, 286534,
-    286568,
+    1465, 2169, 3566, 4771, 5444, 6314, 6695, 7506, 7683, 7731,
+    7756, 8180, 9391, 10570, 10573, 10659, 10696, 10697, 10698, 10787,
+    10796, 10805, 11628, 11629, 11745, 11906, 11907, 12000, 12061, 12082,
+    12709, 13017, 13019, 13044, 13209, 13246, 13249, 13954, 13957, 14537,
+    15782, 15783, 16658, 18310, 18323, 18346, 18394, 18420, 18465, 18467,
+    18471, 18473, 18481, 18484, 18502, 18520, 18694, 18715, 18737, 18758,
+    19812, 22314, 22322, 22336, 23078, 23081, 23082, 23084, 217314, 272998,
+    273033, 273456, 273809, 274292, 274385, 275296, 275700, 275742, 276338, 279835,
+    279836, 279864, 279888, 279899, 282778, 284573, 284702, 285095, 285100, 285328,
+    286534, 286568, 287060, 287064, 287071,
 }
 # The second sentence of the Argent Dawn trinkets' equip line, which says nothing a sim reads:
 # "Equip: +78 Attack Power against Undead.  Allows the acquisition of Scourgestones on behalf of

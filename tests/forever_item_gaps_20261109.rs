@@ -129,6 +129,69 @@ fn with_target_type(mut request: Value, mob_type: &str) -> Value {
     request
 }
 
+/// Forever 1.60.1.71619. Shadowy Mail Greaves give 14 attack power everywhere
+/// and another 18 against Humanoids. Only the former belongs on the character sheet.
+#[test]
+fn shadowy_mail_greaves_keep_the_humanoid_bonus_separate() {
+    let bare = forever_paladin(json!({}));
+    let mut worn = bare.clone();
+    player(&mut worn)["equipment"]["items"] = json!([{ "id": 18694 }]);
+    let mut empty = bare;
+    player(&mut empty)["equipment"]["items"] = json!([]);
+    let ap = |p: &Value| p["player"]["stats"]["AttackPower"].as_f64().unwrap();
+    let base = ap(&prepare(&empty, Rules::Forever).unwrap());
+    let human = with_target_type(worn.clone(), "MobTypeHumanoid");
+    let fight = prepare(&human, Rules::Forever).unwrap();
+    let bonus = effects(&fight, "mob_type_bonus");
+    assert_eq!(bonus.len(), 1);
+    assert_eq!(bonus[0]["aura"], "Shadowy Mail Greaves");
+    assert_eq!(bonus[0]["attack_power"], 18.0);
+    assert_eq!(bonus[0]["ranged_attack_power"], 18.0);
+    assert_eq!(ap(&fight) - base, 14.0);
+
+    for other in [with_target_type(worn.clone(), "MobTypeBeast"), worn] {
+        let fight = prepare(&other, Rules::Forever).unwrap();
+        assert!(effects(&fight, "mob_type_bonus").is_empty());
+        assert_eq!(ap(&fight) - base, 14.0);
+    }
+}
+
+/// The equip line is independent of Renewing Flame, including on a wrong-type target.
+#[test]
+fn mark_of_the_red_flight_keeps_its_use_and_its_equip_line() {
+    let mut worn = forever_paladin(json!({}));
+    player(&mut worn)["equipment"]["items"] = json!([{ "id": 282_778 }]);
+    for target in ["MobTypeDragonkin", "MobTypeBeast"] {
+        let request = with_target_type(worn.clone(), target);
+        let fight = prepare(&request, Rules::Forever).unwrap();
+        let uses = effects(&fight, "absorb_on_use");
+        assert_eq!(uses.len(), 1);
+        assert_eq!(uses[0]["average"], 713.0);
+        assert_eq!(uses[0]["schools"], 4);
+        let bonus = effects(&fight, "mob_type_bonus");
+        if target == "MobTypeDragonkin" {
+            assert_eq!(bonus.len(), 1);
+            assert_eq!(bonus[0]["aura"], "Mark of the Red Flight");
+            assert_eq!(bonus[0]["attack_power"], 12.0);
+        } else {
+            assert!(bonus.is_empty());
+        }
+    }
+}
+
+#[test]
+fn shard_of_the_splithooves_restores_health_even_without_demons() {
+    let mut worn = forever_paladin(json!({}));
+    player(&mut worn)["equipment"]["items"] = json!([{ "id": 10659 }]);
+    let fight = prepare(&worn, Rules::Forever).unwrap();
+    assert!(effects(&fight, "mob_type_bonus").is_empty());
+    let regen = effects(&fight, "health_regen_aura");
+    assert_eq!(regen.len(), 1);
+    assert_eq!(regen[0]["metrics_action_id"]["item_id"], 10659);
+    assert_eq!(regen[0]["period_ns"], 2_020_000_000_i64);
+    assert_eq!(regen[0]["health"], 2.424);
+}
+
 /// The Enhancement Shaman of the refused request wears the mallet in the main hand: the engine
 /// refused it as an item with no id.
 #[test]
@@ -494,6 +557,36 @@ fn zeal_does_not_proc_before_the_swap() {
     let (_, pummeler) = run(&never);
     assert_eq!(aura_uptime(&pummeler, ZEAL_BUFF), 0.0);
     assert!(aura_uptime(&swapped, ZEAL_BUFF) > 0.0);
+}
+
+/// The weapon's 12 AP must follow the swap even when spell 17352 is down.
+#[test]
+fn argent_avenger_separates_the_equip_line_from_the_undead_proc() {
+    let request = swapping_to(ARGENT_AVENGER);
+    let (fight, result) = run(&with_target_type(request.clone(), "MobTypeUndead"));
+    assert!(aura_uptime(&result, 17352) > 0.0);
+    let bonuses = effects(&fight, "mob_type_bonus");
+    let equip = bonuses
+        .iter()
+        .find(|b| b["aura"] == "Argent Avenger Proc")
+        .unwrap();
+    assert_eq!(equip["attack_power"], 12.0);
+    assert_eq!(equip["ranged_attack_power"], 12.0);
+    let proc = bonuses
+        .iter()
+        .find(|b| b["aura"] == "Argent Avenger")
+        .unwrap();
+    assert_eq!(proc["melee_attack_power"], 100.0);
+    assert_eq!(proc["ranged_attack_power"], 0.0);
+
+    let (other, result) = run(&with_target_type(request, "MobTypeBeast"));
+    assert!(aura_uptime(&result, 17352) > 0.0);
+    for bonus in effects(&other, "mob_type_bonus") {
+        assert_ne!(bonus["aura"], "Argent Avenger");
+        if bonus["aura"] == "Argent Avenger Proc" {
+            assert_eq!(bonus["attack_power"], 0.0);
+        }
+    }
 }
 
 /// Argent Avenger is registered through the same helper and follows a swap the same way.

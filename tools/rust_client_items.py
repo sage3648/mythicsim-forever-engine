@@ -908,6 +908,7 @@ CREATURE_TYPES = {
     "Giants": "MobTypeGiant",
     "Humanoids": "MobTypeHumanoid",
     "Mechanicals": "MobTypeMechanical",
+    "Mechanical units": "MobTypeMechanical",
     "Undead": "MobTypeUndead",
 }
 # "Equip: +33 Attack Power against Undead." An attack power bonus against a creature type,
