@@ -4705,6 +4705,7 @@ impl<A: Agent> Fight<A> {
         )?;
         for effect in effects {
             let mut struck = energy::StruckEnergize::default();
+            let mut cast_time_ppm = None;
             let (rng_label, chances, resource, amount, metrics_action_id, delay_ns) = match effect {
                 Effect::EnergizeProc {
                     rng_label,
@@ -4722,6 +4723,7 @@ impl<A: Agent> Fight<A> {
                     delay_ns,
                 ),
                 Effect::ManaProc {
+                    cast_time_ppm: rate,
                     rng_label,
                     chances,
                     mana,
@@ -4734,6 +4736,7 @@ impl<A: Agent> Fight<A> {
                     require_damage,
                     ..
                 } => {
+                    cast_time_ppm = *rate;
                     struck = energy::StruckEnergize {
                         struck: *hears_swings,
                         variance: *variance,
@@ -4760,6 +4763,7 @@ impl<A: Agent> Fight<A> {
             }
             let metrics = fight.new_resource_metrics(metrics_action_id.clone(), resource);
             fight.energize_procs.push(energy::EnergizeProc {
+                cast_time_ppm,
                 label: rng_label.clone(),
                 chances: by_spell,
                 resource,

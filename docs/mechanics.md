@@ -3062,20 +3062,15 @@ the Go goldens and exporter uses. The departures:
   stats alone. The client rows wago.tools serves (`product=wowf`, build 1.60.1.70938, read on 14
   November 2026): ItemEffect equips Demonic Energy (1302190), SpellAuraOptions 246697:
   ProcChance 100, ProcCategoryRecovery 0, no SpellProcsPerMinute, ProcTypeMask 65536 (harmful
-  spells dealt). It casts 1302191, an Energize of 48 on mana (SpellEffect 1327685). Under the
-  owner's decision of 13 November 2026 the row is read literally: the chance is 100% and there is
-  no internal cooldown, so every landed damaging spell restores 48 mana a spell batch window later
-  (`forever_mana_procs`). The mask alone decodes to the cast as the trigger, as Farraki Kris's
-  "Chance on harmful spell cast" does, but the rod's tooltip names the landing of a damaging spell,
-  so the listener hears landed hits (a miss or full resist restores nothing) of spells with a
-  damaging component, the filter Searing Dagger's hotfix uses. Consecration restores nothing:
-  Forever's Consecration is an area trigger whose ticks are separate damage spells (1280345 to
-  1280349) carrying Attributes_3 0x2000000 (treat as periodic), which makes them periodic damage
-  the mask does not name, and its cast lands on no unit; the listener leaves out every spell the
-  runtime runs as an area damage over time. A judgement is a ranged attack under Forever's rules
-  (Judgement of Command a melee one since the hotfixes of 13 November 2026) and is not a spell of
-  the mask either. A wearer with no mana bar wears the rod as a plain mace,
-  and under the reference's rules it is still worn with its stats alone.
+  spells dealt). It casts 1302191, an Energize of 48 on mana (SpellEffect 1327685).
+  [EV-0239](https://github.com/wowsims/forever/blob/92f35d079ec5800d225582a953ab3d0ff1fd191e/docs/evidence/EV-0239-energetic-rod-proc-rate-on-cast-time.md)
+  counted 2,831 gains on 49,105 eligible landings on 71 casters, excluding wand shots.
+  The fit of 2.072 procs a minute of cast time supports 2.05. A flat chance also fits.
+  Price the roll at launch duration with a 1.5 second floor. The initial hit of an area
+  channel uses one second per target. An instant debuff or Judgement can roll too.
+  Consecration has no initial landing. Ticks, misses, full resists and secondary hits without
+  a cast give no mana. A successful roll restores 48 after the spell batch window. Without a
+  mana bar or under the reference rules the rod supplies its stats alone.
 - Bolt's Charged Eyeball (280032), trinket, item level 63 (`tests/forever_client_items_20261116.rs`):
   "Equip: Dealing damage has a chance to deal 60 Nature damage to you or your current target.
   Deals 3 times as much damage to Dinosaurs. (Proc chance: 15%, 3s cooldown)". The client rows
@@ -3839,11 +3834,10 @@ public combat log measurements. The reference rules are unchanged.
   245973 gives a 100 ms cooldown. Each enemy hit by a harmful cast rolls, including a
   debuff application. Misses, damage ticks and secondary hits without their own cast
   are excluded. Use the cast duration at launch, after haste, with a minimum of 1.5 seconds.
-  [EV-0321](https://github.com/wowsims/forever/blob/d500f7ebbf2848242ab567c536bcdccb9748d1ee/docs/evidence/EV-0321-proc-rates-of-four-spell-procs-on-cast-time.md)
-  counts 1,820 procs on 34,682 eligible rolls across 53 casters from December 10 at
-  22:33 UTC. The fit is 1.998 procs per minute. We use 2, giving 5% for an instant
-  and 8.33% for a 2.5 second cast. A flat 5.25% also fits the sample. Controlled
-  casts of different lengths would distinguish the two.
+  [EV-0321](https://github.com/wowsims/forever/blob/92f35d079ec5800d225582a953ab3d0ff1fd191e/docs/evidence/EV-0321-proc-rates-of-four-spell-procs-on-cast-time.md)
+  counts 1,820 procs on 34,146 eligible rolls across 52 casters from December 10 at
+  22:33 UTC. The recount excludes wands. Its fit of 2.028 supports 2.05 procs per
+  minute. Judgements can roll it. A flat 5.33% also fits.
 
 See `tests/dungeon_weapon_effects.rs` for preparation, trigger selection and combat results.
 
@@ -3876,14 +3870,14 @@ cooldown allowed. Logs show a rate priced on the cast time of the spell that lan
 
 | Item | Trigger | Procs a minute | Evidence |
 | --- | --- | ---: | --- |
-| Galgann's Firehammer (9419) | 1293980 | 2 | EV-0321: 1,820 procs, 34,682 rolls |
-| Farraki Kris (274647) | 1294644 | 1.75 | EV-0321: 2,545 procs, 55,776 rolls, 81 casters |
-| Soulrip Staff (278229) | 1307315 | 2 | EV-0297: 7,714 procs, 150,682 rolls, 115 casters |
-| Prism of Duality (278304) | 1308128 | 2.6 | EV-0297: 8,850 procs, 127,058 rolls, 90 casters |
+| Galgann's Firehammer (9419) | 1293980 | 2.05 | EV-0321: 1,820 procs, 34,146 rolls |
+| Farraki Kris (274647) | 1294644 | 1.8 | EV-0321: 2,545 procs, 54,120 rolls, 80 casters |
+| Soulrip Staff (278229) | 1307315 | 2 | EV-0297: 7,713 procs, 149,732 rolls, 115 casters |
+| Prism of Duality (278304) | 1308128 | 2.65 | EV-0297: 8,850 procs, 124,579 rolls, 90 casters |
 
-- [EV-0297](https://github.com/wowsims/forever/blob/d500f7ebbf2848242ab567c536bcdccb9748d1ee/docs/evidence/EV-0297-soulrip-staff-and-prism-of-duality-procs.md)
+- [EV-0297](https://github.com/wowsims/forever/blob/92f35d079ec5800d225582a953ab3d0ff1fd191e/docs/evidence/EV-0297-soulrip-staff-and-prism-of-duality-procs.md)
   and
-  [EV-0321](https://github.com/wowsims/forever/blob/d500f7ebbf2848242ab567c536bcdccb9748d1ee/docs/evidence/EV-0321-proc-rates-of-four-spell-procs-on-cast-time.md)
+  [EV-0321](https://github.com/wowsims/forever/blob/92f35d079ec5800d225582a953ab3d0ff1fd191e/docs/evidence/EV-0321-proc-rates-of-four-spell-procs-on-cast-time.md)
   hold the counts.
 - The Prism was counted again here from 13 Hyjal Summit reports on foreverlogs.gg (3854 to 4301,
   December 2026): 578 procs, 285 Nature or missed Nature against 286 Arcane. The Arcane hit lands 10 to 70 ms
@@ -3891,7 +3885,8 @@ cooldown allowed. Logs show a rate priced on the cast time of the spell that lan
   that follow a landing on the same target and doubling them gives 2.25 procs a minute (247
   hits, a standard error near 0.15). Starfire rolled about three times as often as Wrath, which
   is a rate on cast time and not a flat chance.
-- The Prism casts Nature 1308131 or Arcane 1308132, one in two each: two listeners at 1.3.
+- The Prism casts Nature 1308131 or Arcane 1308132, one in two each: two listeners at 1.325.
+  Both require a damaging spell or DoT application. A pure debuff cannot roll the Prism.
 - Either hit triples against Elves (see below).
 - An area channel rolls no Prism proc in the logs and does roll Soulrip Staff's. The engine
   rolls neither on a channel's own ticks.

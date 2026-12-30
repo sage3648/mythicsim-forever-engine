@@ -9,7 +9,7 @@
 //! Sacrifice (1294644): SpellAuraOptions 246039 has ProcChance 100, ProcTypeMask 65536 (harmful
 //! spells dealt) and a proc recovery of 100 ms, and it casts Blood Sacrifice (1294645), a Periodic
 //! Leech (53) of 19 every 2000 ms for 6 sec, Shadow, on the magic table (wago.tools
-//! `product=wowf`, 13 November 2026). The 100 is a sentinel: logs give 1.75 procs a minute on cast
+//! `product=wowf`, 13 November 2026). The 100 is a sentinel: logs give 1.8 procs a minute on cast
 //! time (docs/mechanics.md, spell procs on cast time).
 //!
 //! No refused request was at hand, so the tests dress fixture characters: the Arcane Mage of
@@ -120,13 +120,13 @@ fn the_kris_prepares_and_its_leech_ticks_on_every_caster() {
     }
 }
 
-/// The proc rolls on each enemy a harmful spell lands on, at 1.75 a minute of cast time
+/// The proc rolls on each enemy a harmful spell lands on, at 1.8 a minute of cast time
 /// (`tests/forever_cast_time_procs_20261224.rs`), and applies a damage over time alone of 19 a tick, with no direct hit and no coefficient.
 #[test]
 fn the_proc_is_a_rate_on_cast_time_and_a_leech_of_19() {
     let prepared = prepared(&kris(MAGE));
     let effect = kris_effect(&prepared).expect("the kris's proc");
-    assert_eq!(effect["cast_time_ppm"], 1.75);
+    assert_eq!(effect["cast_time_ppm"], 1.8);
     assert_eq!(effect["landed_only"], true);
     assert!(effect.get("casts").is_none());
     assert_eq!(effect["average"], 0.0);

@@ -1548,6 +1548,47 @@ pub(crate) fn deals_damage(env: &Environment, position: usize) -> bool {
             .is_none_or(|row| has_damaging_component(row, 0))
 }
 
+/// A harmful cast rolls once per enemy it lands on. Secondary hits (including
+/// overloads), wand shots and ticks have no eligible spell cast of their own.
+/// EV-0239 and EV-0321 also count Judgements for the rod and Firehammer.
+pub(crate) fn harmful_spell_landings(
+    env: &Environment,
+    listener: &ProcTrigger,
+    trigger_id: i32,
+) -> Vec<usize> {
+    env.sim
+        .unit(env.player)
+        .spellbook
+        .iter()
+        .enumerate()
+        .filter_map(|(index, &id)| {
+            let spell = env.sim.spell(id);
+            if spell.judgement_landing && matches!(trigger_id, 1_302_190 | 1_293_980) {
+                return Some(index);
+            }
+            if !listener.matches_spell(spell)
+                || !matches!(spell.cast_kind, super::spell::CastKind::Full)
+                || spell.flags.matches(SpellFlag::PROC)
+            {
+                return None;
+            }
+            // Ground effects such as Consecration do not land on a unit.
+            if trigger_id == 1_302_190
+                && spell.aoe_dot.is_some()
+                && !spell.flags.matches(SpellFlag::CHANNELED)
+            {
+                return None;
+            }
+            // Prism of Duality hears a damaging spell or DoT application,
+            // excluding debuff-only casts and area channels (EV-0297).
+            if trigger_id == 1_308_128 && (spell.aoe_dot.is_some() || !deals_damage(env, index)) {
+                return None;
+            }
+            Some(index)
+        })
+        .collect()
+}
+
 /// melee_procs.go `spellDataDamageProcEffects`: a listener resolved from the trigger row that
 /// casts the damage spell at once on the unit hit, or, for a hit taken, on the attacker. The hit
 /// is described as `proc_damage_shape` does: dealt where it lands, or struck by a melee or ranged
@@ -1622,20 +1663,13 @@ fn spell_data_damage_proc_effects(
         // A struck proc hears the attacker's hits, which the Rust runtime tells by their masks.
         let mut trigger_spells = if struck {
             Vec::new()
+        } else if listener.cast_time_ppm.is_some() {
+            harmful_spell_landings(env, &listener, trigger_id)
         } else {
             proc_trigger_spells(env, &listener)
         };
         if env.sim.rules == super::sim::Rules::Forever && DAMAGING_SPELLS_ONLY.contains(&label) {
             trigger_spells.retain(|&position| deals_damage(env, position));
-        }
-        if listener.cast_time_ppm.is_some() {
-            // Each landed harmful cast rolls once per enemy. Ignore secondary
-            // hits that had no cast of their own, including overloads and procs.
-            trigger_spells.retain(|&index| {
-                let spell = env.sim.spell(spell_at(env, index));
-                matches!(spell.cast_kind, super::spell::CastKind::Full)
-                    && !spell.flags.matches(SpellFlag::PROC)
-            });
         }
         let mut exported = json!({
             "kind": "spell_data_damage_proc", "trigger_aura": label, "trigger_spells": trigger_spells,
