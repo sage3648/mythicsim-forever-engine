@@ -128,7 +128,7 @@ fn firehammer_rolls_on_landed_harmful_spells() {
         assert!((e["variance"].as_f64().unwrap() - 1.0 / 3.0).abs() < 1e-6);
         assert_eq!(e["can_crit"], true);
         assert_eq!(proc_spell(&p, e)["school"], 4);
-        assert_eq!(e["cast_time_ppm"], 2.0);
+        assert_eq!(e["cast_time_ppm"], 2.05);
         assert_eq!(e["landed_only"], true);
         assert_ne!(e["casts"], true);
         assert_ne!(e["ticks"], true);
@@ -172,7 +172,7 @@ fn firehammer_skips_misses_and_periodic_ticks() {
         .as_array_mut()
         .unwrap()
         .iter_mut()
-        .find(|e| e["cast_time_ppm"] == 2.0)
+        .find(|e| e["cast_time_ppm"] == 2.05)
         .unwrap();
     e["trigger_spells"] = json!([pain]);
     e["cast_time_ppm"] = json!(60.0);

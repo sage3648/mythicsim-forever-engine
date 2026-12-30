@@ -437,6 +437,8 @@ pub(crate) struct SpellConfig {
     pub missile_speed: f64,
     pub metric_splits: usize,
     pub class_spell_mask: i64,
+    /// A seal's Judgement can roll specific harmful spell procs despite its attack mask.
+    pub judgement_landing: bool,
     pub class_flags: crate::data::spells::ClassFlags,
     pub rank: i32,
     pub cost: CostOptions,
@@ -483,6 +485,8 @@ pub(crate) struct Spell {
     pub proc_mask: ProcMask,
     pub flags: SpellFlag,
     pub class_spell_mask: i64,
+    /// A seal's Judgement can roll specific harmful spell procs despite its attack mask.
+    pub judgement_landing: bool,
     pub class_flags: crate::data::spells::ClassFlags,
     pub missile_speed: f64,
     pub cost: Option<SpellCost>,
@@ -613,6 +617,7 @@ impl Sim {
             proc_mask: config.proc_mask,
             flags: config.flags,
             class_spell_mask: config.class_spell_mask,
+            judgement_landing: config.judgement_landing,
             class_flags: config.class_flags,
             missile_speed: config.missile_speed,
             cost: None,

@@ -83,7 +83,7 @@ fn prism_of_duality_casts_each_of_its_hits_half_of_the_time() {
     let prepared = prepared(&request(true));
     let rates = rates(&prepared);
     for name in ["Prism of Duality - Nature", "Prism of Duality - Arcane"] {
-        assert!(rates.contains(&(name.to_string(), 1.3)), "{rates:?}");
+        assert!(rates.contains(&(name.to_string(), 1.325)), "{rates:?}");
     }
     let [nature, arcane] = PRISM.map(|spell| per_minute(&prepared, spell));
     assert!((0.3..1.3).contains(&nature), "{nature}");

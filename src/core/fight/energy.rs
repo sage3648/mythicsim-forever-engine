@@ -50,6 +50,7 @@ pub(crate) struct EnergizeProc {
     pub(crate) label: String,
     /// The proc manager's chance for each spell it hears, by spellbook position.
     pub(crate) chances: Vec<Option<f64>>,
+    pub(crate) cast_time_ppm: Option<f64>,
     /// Energy or mana.
     pub(crate) resource: super::ResourceKind,
     pub(crate) energy: f64,
@@ -137,6 +138,10 @@ impl<A: Agent> Fight<A> {
         let Some(chance) = proc.chances[spell] else {
             return;
         };
+        // For a cast-time roll the per-spell chance is an upper bound.
+        let chance = self
+            .spell_proc_chance(proc.cast_time_ppm, Some(spell), chance)
+            .min(chance);
         let delay = proc.delay;
         // Go `Proc(chance, label)`, reading the label in place.
         if !self.rng.proc(chance, &self.energize_procs[index].label) {

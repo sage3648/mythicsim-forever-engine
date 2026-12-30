@@ -835,7 +835,12 @@ impl<A: Agent> Fight<A> {
 
     /// A travelling spell keeps the cast time of that launch, even if the caster
     /// started casting another copy before this one hit.
-    fn spell_proc_chance(&self, rate: Option<f64>, spell: Option<SpellId>, flat: f64) -> f64 {
+    pub(super) fn spell_proc_chance(
+        &self,
+        rate: Option<f64>,
+        spell: Option<SpellId>,
+        flat: f64,
+    ) -> f64 {
         match (rate, spell) {
             (Some(ppm), Some(id)) => cast_time_proc_chance(
                 ppm,

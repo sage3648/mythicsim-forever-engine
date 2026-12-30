@@ -6007,6 +6007,9 @@ pub enum Effect {
     /// other than a Hunter.
     ManaProc {
         trigger_aura: String,
+        /// Rate on the launching cast for landed spell procs, as on Energetic Rod.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cast_time_ppm: Option<f64>,
         rng_label: String,
         chances: Vec<SpellChance>,
         mana: f64,

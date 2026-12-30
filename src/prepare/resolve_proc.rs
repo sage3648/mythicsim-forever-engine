@@ -139,16 +139,17 @@ pub(crate) fn weapon_proc() -> ProcOpt {
 /// landed, by the trigger's id. Each row states a chance of 100 and no rate, and logs show the
 /// 100 to be a sentinel (docs/mechanics.md, spell procs on cast time):
 ///
-/// - Galgann's Firehammer (1293980): 2 (EV-0321).
-/// - Farraki Kris (1294644): 1.75 (EV-0321).
+/// - Galgann's Firehammer (1293980): 2.05 (EV-0321).
+/// - Farraki Kris (1294644): 1.8 (EV-0321).
 /// - Soulrip Staff (1307315): 2 (EV-0297).
-/// - Prism of Duality (1308128): 2.6, half of it each of its two hits, which are two listeners
+/// - Prism of Duality (1308128): 2.65, half of it each of its two hits, which are two listeners
 ///   here (EV-0297).
 fn cast_time_rate(trigger: i32) -> Option<f64> {
     match trigger {
-        1_293_980 | 1_307_315 => Some(2.0),
-        1_294_644 => Some(1.75),
-        1_308_128 => Some(1.3),
+        1_293_980 => Some(2.05),
+        1_307_315 => Some(2.0),
+        1_294_644 => Some(1.8),
+        1_308_128 => Some(2.65 / 2.0),
         _ => None,
     }
 }

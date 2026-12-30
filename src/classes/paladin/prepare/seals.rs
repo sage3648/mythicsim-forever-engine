@@ -147,6 +147,7 @@ fn judgement_config(
         proc_mask,
         flags,
         class_spell_mask,
+        judgement_landing: true,
         damage_multiplier: 1.0,
         threat_multiplier: 1.0,
         ..SpellConfig::default()
@@ -376,6 +377,7 @@ impl Paladin {
                 spell_school: school::HOLY,
                 defense_type: DefenseType::Melee,
                 // Go `debuffJudgementProcMask` and `debuffJudgementFlags` (MythicSim patch 169).
+                judgement_landing: true,
                 proc_mask: judgement_proc_mask(sim),
                 flags: SpellFlag::MELEE_METRICS | SpellFlag::PROC,
                 class_spell_mask: masks::JUDGEMENT_OF_LIGHT,
@@ -455,6 +457,7 @@ impl Paladin {
                 spell_school: school::HOLY,
                 defense_type: DefenseType::Melee,
                 // Go `debuffJudgementProcMask` and `debuffJudgementFlags` (MythicSim patch 169).
+                judgement_landing: true,
                 proc_mask: judgement_proc_mask(sim),
                 flags: SpellFlag::MELEE_METRICS | SpellFlag::PROC,
                 class_spell_mask: masks::JUDGEMENT_OF_WISDOM,
