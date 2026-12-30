@@ -227,6 +227,7 @@ const COMMON_EFFECTS: &[&str] = &[
     "goblin_sapper",
     "inert_listener",
     "instant_cast_aura",
+    "cooldown_on_expire",
     "inert_pet",
     "innervate_regen",
     "item_swap",

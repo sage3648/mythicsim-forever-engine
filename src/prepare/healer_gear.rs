@@ -936,6 +936,42 @@ fn mana_on_cast_effects(env: &Environment) -> Vec<Value> {
     effects
 }
 
+/// The spells flagged Cooldown On Event whose class code starts the cooldown at the cast: Cold
+/// Blood, Divine Favor, Amplify Curse and both Nature's Swiftness. Inner Focus, Presence of Mind
+/// and Combustion restart theirs in class code already.
+const COOLDOWN_ON_EXPIRE: [i32; 5] = [14177, 20216, 18288, 16188, 17116];
+/// Attribute 0's Cooldown On Event bit.
+const COOLDOWN_ON_EVENT: u32 = 0x200_0000;
+
+/// Forever's rules: those spells' cooldowns start when their buffs end (docs/mechanics.md).
+fn cooldown_on_expire_effects(env: &Environment) -> Vec<Value> {
+    let unit = env.player;
+    let mut effects = Vec::new();
+    for position in env.sim.unit(unit).spellbook.iter() {
+        let spell = env.sim.spell(*position);
+        let id = spell.action_id.spell_id;
+        if !COOLDOWN_ON_EXPIRE.contains(&id)
+            || spell.action_id != ActionId::spell(id)
+            || !must_find(id).has_attr(0, COOLDOWN_ON_EVENT)
+        {
+            continue;
+        }
+        let buff = env
+            .sim
+            .unit(unit)
+            .auras
+            .iter()
+            .map(|aura| env.sim.aura(*aura))
+            .find(|aura| aura.action_id.as_ref() == Some(&spell.action_id));
+        if let Some(buff) = buff {
+            effects.push(json!({
+                "kind": "cooldown_on_expire", "spell_id": id, "aura": buff.label,
+            }));
+        }
+    }
+    effects
+}
+
 /// The healer gear's listeners: mana on cast and The Furious Storm.
 pub(crate) fn export_effects(env: &Environment, unrepresented: &mut Vec<String>) -> Vec<Value> {
     if !applies(env) {
@@ -945,6 +981,7 @@ pub(crate) fn export_effects(env: &Environment, unrepresented: &mut Vec<String>)
             let mut effects = mana_on_cast_effects(env);
             effects.extend(furious_storm_effects(env));
             effects.extend(natures_swiftness_effects(env));
+            effects.extend(cooldown_on_expire_effects(env));
             effects
         } else {
             Vec::new()
@@ -1008,6 +1045,7 @@ pub(crate) fn export_effects(env: &Environment, unrepresented: &mut Vec<String>)
         }
     }
     effects.extend(natures_swiftness_effects(env));
+    effects.extend(cooldown_on_expire_effects(env));
     // Vestments of Faith (8): Epiphany.
     if let (Some(trigger), Some(aura)) = (
         env.sim.get_aura(unit, "Vestments of Faith 8P"),

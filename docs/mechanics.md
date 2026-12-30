@@ -4079,3 +4079,53 @@ The 76 wearers' chance on an instant bolt does not follow the main hand: 14.5% b
 least 32%. Lone white swings of the same shamans read 10.3 procs a minute, the talent's 10.
 
 See `tests/forever_totem_of_the_maelstrom.rs`.
+
+### Cooldowns that start when the buff ends, 30 December 2026
+
+Client rows with Cooldown On Event (attribute 0, bit 0x2000000) start their cooldown when their
+buff ends, by use or by time, not at the cast. The flag is on Cold Blood (14177), Divine Favor
+(20216), Amplify Curse (18288), both Nature's Swiftness (16188, 17116), Inner Focus (14751),
+Presence of Mind (12043) and Combustion (11129). The last three already did this in class code;
+the first five started the cooldown at the cast, as the reference still does.
+
+Checked in 255 public raid fights on foreverlogs.gg, 150 seconds or longer, read on 29 December
+2026. A recast pairs one application of the buff with its end and the next application by the
+same player; buffs already up at the pull are left out.
+
+| Spell | Recasts | Buff up 3 s or more | Earliest recast after the end of a buff held 3 s |
+| --- | --- | --- | --- |
+| Amplify Curse | 245 | 40 | 179.99 s |
+| Inner Focus | 193 | 110 | 179.99 s |
+| Presence of Mind | 129 | 5 | 189.5 s |
+| Cold Blood | 117 | 8 | 39.5 s, after Preparation |
+| Divine Favor | 82 | 16 | 121.5 s |
+| Nature's Swiftness, druid | 68 | 13 | 190.6 s |
+| Nature's Swiftness, shaman | 49 | 3 | 180.9 s |
+
+No recast of the 883 came a full cooldown after the cast but less than one after the end of the
+buff. Two Cold Blood recasts came sooner than either start allows, which Preparation explains.
+
+See `tests/forever_cooldown_on_expire_20261230.rs`.
+
+### Enrage and the warrior's own hits, 30 December 2026
+
+Damage a warrior deals to themselves gives no Enrage (12880). The simulator's only such hit is
+the Goblin Sapper Charge's half on its user, which rolled Enrage like an enemy's hit.
+
+Counted in 437 public raid fights on foreverlogs.gg, 150 seconds or longer, read on 29 December
+2026, on warriors who gain Enrage in the same fight. A hit counts when nothing else damages the
+warrior within 100 ms, and a gain when 12880 is applied or refreshed up to 100 ms after it.
+
+| Hit | Gains / hits | Rate |
+| --- | --- | --- |
+| Own hit: Power Overwhelming | 0 / 388 | 0% (0 to 0.9) |
+| Own hit: Reeking Miasma | 0 / 206 | 0% (0 to 1.8) |
+| Own hit: Mycosis | 0 / 104 | 0% (0 to 3.5) |
+| Own hit: Goblin Sapper Charge | 0 / 20, two of them crits | 0% (0 to 16.8) |
+| Own hit: others | 0 / 12 | |
+| Another unit's normal hit (the first 255 fights) | 7,835 / 44,534 | 17.6% |
+| Another unit's crit (the first 255 fights) | 600 / 738 | 81.3% |
+
+At the rate of an enemy's normal hit the 730 own hits would have given about 128 gains.
+
+See `tests/forever_enrage_own_hits_20261230.rs`.

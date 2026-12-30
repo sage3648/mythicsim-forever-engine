@@ -820,6 +820,7 @@ impl WarriorAgent {
                     proc_chance,
                     physical_damage_done,
                     crit_physical_damage_done,
+                    ignores_own_hits,
                 } => {
                     // Go AttachSpellMod with the physical school: every physical spell of the
                     // warrior without SpellFlagNoSpellMods.
@@ -843,6 +844,7 @@ impl WarriorAgent {
                         proc_chance: *proc_chance,
                         normal_bonus: *physical_damage_done,
                         critical_bonus: *crit_physical_damage_done,
+                        ignores_own_hits: *ignores_own_hits,
                         strong: false,
                         damage_mod,
                     });
@@ -2049,6 +2051,15 @@ impl Agent for WarriorAgent {
         result: &SpellResult,
     ) {
         if aura.side != Side::Player {
+            return;
+        }
+        // A player spell on the player is the warrior's own hit on themselves.
+        if kind == WarriorAura::EnrageTrigger
+            && fight
+                .agent
+                .enrage
+                .is_some_and(|enrage| enrage.ignores_own_hits)
+        {
             return;
         }
         let state = &fight.spells[spell];

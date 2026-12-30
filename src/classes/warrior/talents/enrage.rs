@@ -17,6 +17,8 @@ pub(crate) struct Enrage {
     pub(crate) proc_chance: f64,
     pub(crate) normal_bonus: f64,
     pub(crate) critical_bonus: Option<f64>,
+    /// Forever's rules: the warrior's own hits on themselves give no Enrage.
+    pub(crate) ignores_own_hits: bool,
     pub(crate) strong: bool,
     /// Go `AttachSpellMod`: physical damage done.
     pub(crate) damage_mod: ModId,
