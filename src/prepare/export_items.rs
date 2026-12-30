@@ -3319,7 +3319,14 @@ pub(crate) fn gear_proc_effects(env: &Environment, unrepresented: &mut Vec<Strin
             let Some(bonus) = super::forever_items::item_bonuses(item) else {
                 continue;
             };
-            if aura_named(env, &bonus.name).is_none() {
+            // Argent Avenger names its timed buff after the sword. The proc trigger,
+            // active for the entire time the weapon is equipped, carries the equip line.
+            let equip_aura = if item == 13246 {
+                "Argent Avenger Proc"
+            } else {
+                &bonus.name
+            };
+            if aura_named(env, equip_aura).is_none() {
                 continue;
             }
             let health_per_five = bonus.health_per_five
@@ -3359,14 +3366,14 @@ pub(crate) fn gear_proc_effects(env: &Environment, unrepresented: &mut Vec<Strin
             // of the aura is one the runtime follows: a target of another type takes nothing.
             if power != 0.0 || spell_damage != 0.0 || swaps_items {
                 effects.push(json!({
-                    "kind": "mob_type_bonus", "aura": bonus.name, "attack_power": power,
+                    "kind": "mob_type_bonus", "aura": equip_aura, "attack_power": power,
                     "ranged_attack_power": power, "spell_damage": spell_damage,
                     "melee_attack_power": 0.0,
                 }));
             }
         }
     }
-    // A Tier 1 set bonus's attack power or spell damage against a creature type
+    // A proc's or Tier 1 set bonus's attack power or spell damage against a creature type
     // (`client_set_effects`), or Spirit of Eskhandar's attack power against Humanoids
     // (`forever_item_sets::set_humanoid_attack_power`), described as an item's is: when every target is of the type, and
     // inert against any other. The reference's rules have no such bonus in the attack tables'

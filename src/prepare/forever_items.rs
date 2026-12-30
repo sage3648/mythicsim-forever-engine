@@ -63,6 +63,13 @@ pub(crate) fn apply_item_effect(env: &mut Environment, item: i32) -> Result<bool
             Registration::OnUse(kind, id) if *id == item => {
                 if shared_on_use::registers(*kind, *id) {
                     shared_on_use::apply(env, *kind, *id);
+                    // Mark of the Red Flight has both a timed Fire absorb and a permanent
+                    // equip bonus against Dragonkin. The use must not gate the equip aura.
+                    if env.sim.rules == super::sim::Rules::Forever {
+                        if let Some(bonus) = item_bonuses(item) {
+                            register_item_bonus_aura(env, item, &bonus.name);
+                        }
+                    }
                     return Ok(true);
                 }
             }
@@ -1123,6 +1130,20 @@ fn weapon_proc_aura(
             },
         );
         parse_effects(&mut env.sim, Some(unit), aura, row, ParseOptions::default());
+        if item_id == 13246 && env.sim.rules == super::sim::Rules::Forever {
+            // Argent Avenger (17352), client 1.60.1.71619. The stat parser already
+            // applies the flat AP. Effect 1343328 is melee AP against Undead (mask 32)
+            // during the proc only. There is no matching ranged aura 131 here.
+            env.sim
+                .versus_bonuses
+                .push(super::client_set_effects::VersusBonus {
+                    aura,
+                    mob_type: "MobTypeUndead",
+                    melee_attack_power: row.effect_n(1).base_points,
+                    attack_power: 0.0,
+                    spell_damage: 0.0,
+                });
+        }
         aura
     });
 }
