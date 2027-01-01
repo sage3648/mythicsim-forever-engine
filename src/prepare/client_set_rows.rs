@@ -61,6 +61,8 @@ pub(crate) enum Bonus {
 
 /// The bonus rows with their own handler, by bonus spell.
 pub(crate) const BY_SPELL: &[(i32, Bonus)] = &[
+    // Chain of the Scarlet Crusade, three pieces.
+    (18074, Bonus::Apply(undead_slayer)),
     // Shaman Shock Crit Bonus: +2% crit on Earth, Flame and Frost Shock.
     (22804, Bonus::Apply(shock_crit)),
     // Immolate Cast Time Reduction: -0.2 sec on Immolate's cast and its global cooldown.
@@ -192,6 +194,20 @@ pub(super) fn violet_effect(env: &Environment) -> Option<serde_json::Value> {
         "proc_chance": 0.0, "cast_time_ppm": trigger.cast_time_ppm,
         "casting_regen": if cities { 0.30 } else { 0.15 },
     }))
+}
+
+/// Undead Slayer 30 has matching melee and ranged effects (102 and 131).
+/// The shared attack power field applies once to each kind of attack.
+pub(super) fn undead_slayer(env: &mut Environment, aura: AuraId, row: &'static Row) {
+    env.sim
+        .versus_bonuses
+        .push(super::client_set_effects::VersusBonus {
+            aura,
+            mob_type: super::client_set_effects::UNDEAD,
+            melee_attack_power: 0.0,
+            attack_power: row.effect_n(1).base_points,
+            spell_damage: 0.0,
+        });
 }
 
 /// A plain stat row through the client parser.
@@ -358,6 +374,14 @@ mod tests {
             );
         }
         let name = |spell: i32| must_find(spell).name.as_str();
+        let slayer = must_find(18074);
+        for (i, aura) in [(1, 102), (2, 131)] {
+            let effect = slayer.effect_n(i);
+            assert_eq!(
+                (effect.aura, effect.misc, effect.base_points),
+                (aura, 32, 30.0)
+            );
+        }
         assert_eq!(name(22804), "Shaman Shock Crit Bonus");
         assert_eq!(name(23047), "Immolate Cast Time Reduction");
         assert_eq!(name(23218), "Feral Move Speed Increase");

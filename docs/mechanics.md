@@ -4124,3 +4124,14 @@ warrior within 100 ms, and a gain when 12880 is applied or refreshed up to 100 m
 At the rate of an enemy's normal hit the 730 own hits would have given about 128 gains.
 
 See `tests/forever_enrage_own_hits_20261230.rs`.
+
+### Chain of the Scarlet Crusade, 1 January 2027
+
+In Forever build 1.60.1.71619, [ItemSetSpell](https://wago.tools/db2/ItemSetSpell?build=1.60.1.71619)
+row 7664 grants spell 18074 at three pieces of set 163. The
+[Scarlet Chestpiece](https://www.wowhead.com/forever/item=10328) and the
+[spell](https://www.wowhead.com/forever/spell=18074) give 30 attack power against Undead.
+SpellEffect rows 696408 and 696409 apply 30 melee and ranged attack power respectively
+(auras 102 and 131, creature mask 32). The existing creature type bonus applies once when
+every target is Undead. It adds no general attack power. The four and six piece triggers
+remain unmodelled. See `tests/forever_scarlet_crusade.rs`.
