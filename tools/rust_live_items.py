@@ -428,8 +428,13 @@ def changes(row, live):
                 continue
         if new is None:
             name = DROPPABLE.get(stat)
-            # Ring of Binding replaced its legacy armor with a stated bonus armor line.
-            if stat == STAT_ARMOR and row.get("type") == "ItemTypeFinger" and STAT_BONUS_ARMOR in stated and stat not in effects:
+            # The single +Armor line on a ring or weapon replaces the old base
+            # armor. Shields have intrinsic armor. Keep it even on a partial read.
+            replaces_armor = row.get("type") == "ItemTypeFinger" or (
+                row.get("type") == "ItemTypeWeapon"
+                and row.get("weapon_type") not in (None, "WeaponTypeShield", "WeaponTypeOffHand")
+            )
+            if stat == STAT_ARMOR and replaces_armor and STAT_BONUS_ARMOR in stated and stat not in effects:
                 stats[stat] = None
             elif name and name.lower() not in text and stat not in effects:
                 stats[stat] = None

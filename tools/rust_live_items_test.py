@@ -148,6 +148,20 @@ class ChangesTest(unittest.TestCase):
         self.assertNotIn("item_effects", updated)
         self.assertEqual(live.bonus_row(18406, reference["name"], stated)["health_per_five"], 12)
 
+    def test_weapon_bonus_armor_replaces_only_unstated_base_armor(self):
+        weapon = row({30: 280}, type="ItemTypeWeapon", weapon_type="WeaponTypeSword")
+        stated = live.read_tooltip(tooltip("Item Level 56", "+120 Armor"))
+        updated, _ = live.refreshed_row(weapon, stated)
+        self.assertEqual(updated["scaling_options"]["0"]["stats"], {"31": 120})
+
+        both = live.read_tooltip(tooltip("Item Level 56", "280 Armor", "+120 Armor"))
+        updated, _ = live.refreshed_row(weapon, both)
+        self.assertEqual(updated["scaling_options"]["0"]["stats"], {"30": 280, "31": 120})
+
+        shield = row({30: 280}, type="ItemTypeWeapon", weapon_type="WeaponTypeShield")
+        updated, _ = live.refreshed_row(shield, stated)
+        self.assertEqual(updated["scaling_options"]["0"]["stats"], {"30": 280, "31": 120})
+
     def test_ring_armor_replaced_with_bonus_armor(self):
         stated = live.read_tooltip(tooltip("Item Level 65", "+50 Armor"))
         updated, _ = live.refreshed_row(row({30: 60}), stated)
