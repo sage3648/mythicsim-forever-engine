@@ -1131,6 +1131,20 @@ the Go goldens and exporter uses. The departures:
   a mark still up when the fight ends releases nothing.
   Not modelled: Quick Getaway, and the stat parts of Camouflage and Setup.
   `tools/dev_notes_check.py` checks every row and curve above.
+- Ignite on a target above level 60. The burn is the crit's share times a level 60 creature's health
+  over one of the target's level: 4365 / 4496, 4629 and 4763 in the client's `ExpectedStat` rows, so
+  0.971, 0.943 and 0.916 at levels 61, 62 and 63. The reference pays the whole share.
+
+  Counted on foreverlogs.gg on 2 January 2027: the first Ignite tick after a single Fire crit on a
+  target with no Ignite from that Mage, over a fifth of the crit (40% over two ticks). 2,496 pairs
+  from 71 Mages in 48 reports. On eleven raid bosses (Onyxia, Valdrus Blackthorne, Ancient of Decay
+  and eight more) all 1,127 ticks are within 1 damage of the formula at level 63, with a median of
+  0.9165 (reports 4943, 4941 and 4905 among them). It reads the same after Fire Blast, Scorch,
+  Pyroblast, Flamestrike and Fireball. Creatures at 0.943 and 1.000 are in the same logs (Rotting
+  Keeper and Wild Spirit). The direct hits take no such factor.
+
+  Other payouts made of a hit, such as Lacerating Strikes, Blade Flurry and leeches, may follow the
+  same rule. They were not counted here and are unchanged.
 - Riptide and the Druid's Poised, the last numbers of the same notes the client does not state yet
   (Forever preparation, the reference keeps the frozen rows; `prepare::hotfix_113554`). Riptide
   costs what Wowhead's tooltips of 4 November 2026 state: 245, 300 and 230 mana for its three
