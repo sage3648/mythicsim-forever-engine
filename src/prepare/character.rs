@@ -262,8 +262,18 @@ const FOREVER_RACE_ATTRIBUTE_CORRECTIONS: [(&str, [f64; 5]); 2] = [
     ("RaceWindshaperSkyborne", [-3.0, 2.0, 1.0, -2.0, 3.0]),
 ];
 
+/// What Forever's rules add to the table's Hunter and Shaman attributes (Strength, Agility, Stamina,
+/// Intellect, Spirit), for every race. The game's own base attributes, which level 60 players' addon
+/// exports carry, match the table for the seven other classes and differ by this on all 1,540
+/// Hunters and 1,567 Shamans (docs/mechanics.md).
+const FOREVER_CLASS_ATTRIBUTE_CORRECTIONS: [(&str, [f64; 5]); 2] = [
+    ("ClassHunter", [0.0, -3.0, 2.0, -3.0, 0.0]),
+    ("ClassShaman", [3.0, -3.0, 0.0, -3.0, 0.0]),
+];
+
 /// Go `BaseStats[{race, class}]`, at the level of the character being prepared. Under Forever's
-/// rules a Skyborne character's attributes take its race's own offset
+/// rules a Hunter's and a Shaman's attributes are the game's own
+/// ([`FOREVER_CLASS_ATTRIBUTE_CORRECTIONS`]) and a Skyborne character's take its race's own offset
 /// ([`FOREVER_RACE_ATTRIBUTE_CORRECTIONS`]); a levelling character's sheet still replaces them.
 pub(crate) fn base_stats(class: &str, race: &str, rules: Rules) -> Option<Stats> {
     let values = crate::data::tables::tables()
@@ -275,17 +285,22 @@ pub(crate) fn base_stats(class: &str, race: &str, rules: Rules) -> Option<Stats>
         out[Stat::by_name(name).expect("a Go stat name")] = *value;
     }
     if rules == Rules::Forever {
-        if let Some((_, correction)) = FOREVER_RACE_ATTRIBUTE_CORRECTIONS
+        let corrections = FOREVER_RACE_ATTRIBUTE_CORRECTIONS
             .iter()
-            .find(|(name, _)| *name == race)
-        {
-            let attributes = [
-                Stat::Strength,
-                Stat::Agility,
-                Stat::Stamina,
-                Stat::Intellect,
-                Stat::Spirit,
-            ];
+            .filter(|(name, _)| *name == race)
+            .chain(
+                FOREVER_CLASS_ATTRIBUTE_CORRECTIONS
+                    .iter()
+                    .filter(|(name, _)| *name == class),
+            );
+        let attributes = [
+            Stat::Strength,
+            Stat::Agility,
+            Stat::Stamina,
+            Stat::Intellect,
+            Stat::Spirit,
+        ];
+        for (_, correction) in corrections {
             for (stat, value) in attributes.into_iter().zip(correction) {
                 out[stat] += value;
             }
@@ -896,6 +911,49 @@ mod base_stats_tests {
         let high_order = base_stats("ClassMage", "RaceHighOrderSkyborne", Rules::Forever).unwrap();
         assert_eq!(high_order[Stat::Intellect], human[Stat::Intellect] + 4.0);
         assert_eq!(high_order[Stat::Spirit], human[Stat::Spirit] - 3.0);
+    }
+
+    /// Level 60 base attributes read off the game's character sheet, without gear or buffs
+    /// (MythicSim addon exports of 19 December 2026 to 2 January 2027): Strength, Agility,
+    /// Stamina, Intellect, Spirit.
+    #[test]
+    fn level_60_attributes_are_the_character_sheets() {
+        for (class, race, sheet) in [
+            ("ClassHunter", "RaceHuman", [55.0, 122.0, 92.0, 62.0, 70.0]),
+            ("ClassHunter", "RaceOrc", [58.0, 119.0, 94.0, 59.0, 73.0]),
+            (
+                "ClassHunter",
+                "RaceNightElf",
+                [52.0, 127.0, 91.0, 62.0, 70.0],
+            ),
+            (
+                "ClassHunter",
+                "RaceHighOrderSkyborne",
+                [52.0, 126.0, 91.0, 66.0, 67.0],
+            ),
+            (
+                "ClassHunter",
+                "RaceWindshaperSkyborne",
+                [51.0, 125.0, 92.0, 61.0, 73.0],
+            ),
+            ("ClassShaman", "RaceOrc", [91.0, 49.0, 97.0, 84.0, 103.0]),
+            ("ClassShaman", "RaceDwarf", [90.0, 48.0, 98.0, 86.0, 99.0]),
+            (
+                "ClassShaman",
+                "RaceWindshaperSkyborne",
+                [84.0, 55.0, 95.0, 86.0, 103.0],
+            ),
+            // The other classes already matched.
+            (
+                "ClassWarrior",
+                "RaceHuman",
+                [120.0, 80.0, 110.0, 30.0, 45.0],
+            ),
+            ("ClassDruid", "RaceTauren", [70.0, 55.0, 72.0, 95.0, 112.0]),
+        ] {
+            let stats = base_stats(class, race, Rules::Forever).unwrap();
+            assert_eq!(attributes(&stats), sheet, "{class} {race}");
+        }
     }
 
     /// The reference keeps its one shared Skyborne offset, and other races are unchanged.
