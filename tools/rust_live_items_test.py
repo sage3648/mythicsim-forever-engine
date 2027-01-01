@@ -141,6 +141,13 @@ class ReadTooltipTest(unittest.TestCase):
 
 
 class ChangesTest(unittest.TestCase):
+    def test_verified_regeneration_is_separate_from_mana(self):
+        stated = live.read_tooltip(tooltip("Item Level 25", "Restores +3 mana per 5 sec.", "Restores +10 health per 5 sec."))
+        self.assertEqual(stated["stats"][34], 3)
+        self.assertEqual(live.bonus_row(6461, "Slime-encrusted Pads", stated)["health_per_five"], 10)
+        self.assertIsNone(live.bonus_row(6461, "Slime-encrusted Pads", {"stats": {}}))
+        self.assertIsNone(live.bonus_row(1, "Other item", stated))
+
     def test_talisman_keeps_health_regeneration_and_loses_the_removed_use(self):
         reference = row({36: 20}, id=18406, item_effects=[{"buff_id": 1287808, "on_use": {"cooldown_ms": 300000}}])
         stated = live.read_tooltip(tooltip("Item Level 65", "Restores +12 health per 5 sec.", "+25 Fire Resistance"))

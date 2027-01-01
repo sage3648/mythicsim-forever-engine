@@ -529,9 +529,17 @@ def stale_change(row, reference, live):
     }
 
 
+# Passive health lines checked on Forever item tooltips. Only add verified
+# items here. A use, a weapon proc or a random suffix can also grant health.
+HEALTH_REGEN_ITEMS = {
+    6459, 6461, 6910, 7684, 9430, 9476, 9641, 10798, 14149,
+    17770, 18298, 18406, 20219, 273039, 277207, 277242, 282713, 284192,
+}
+
+
 def bonus_row(item_id, name, live):
     """Equip bonuses stated on verified live items that the base stat array cannot represent."""
-    if item_id == 18406 and live.get("health_per_five"):
+    if item_id in HEALTH_REGEN_ITEMS and live.get("health_per_five"):
         return {"id": item_id, "name": name, "health_per_five": live["health_per_five"]}
     if item_id not in VERSUS_ITEMS:
         return None

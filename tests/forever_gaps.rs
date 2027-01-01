@@ -550,6 +550,59 @@ fn onyxia_items_regenerate_health_while_equipped() {
     }
 }
 
+// Forever tooltips on build 71619. Both item catalogs should grant one
+// passive effect, independent of the encounter area or ordinary stat lines.
+#[test]
+fn passive_health_regeneration_on_armor_and_necks() {
+    let cases: [(i32, usize, f64); 22] = [
+        (6459, 9, 6.0),    // Savage Trodders
+        (6461, 2, 10.0),   // Slime-encrusted Pads
+        (6910, 8, 5.0),    // Leech Pants
+        (7684, 2, 9.0),    // Bloodmage Mantle
+        (9430, 2, 15.0),   // Spaulders of a Lost Age
+        (9476, 2, 12.0),   // Big Bad Pauldrons
+        (9641, 1, 8.0),    // Lifeblood Amulet
+        (10798, 7, 8.0),   // Atal'alarion's Tusk Ring
+        (14149, 3, 5.0),   // Subterranean Cape
+        (17770, 6, 4.0),   // Branchclaw Gauntlets
+        (18298, 8, 15.0),  // Unbridled Leggings
+        (20219, 3, 12.0),  // Tattered Hakkari Cape
+        (270124, 5, 9.0),  // Warpwood Bracers
+        (273039, 7, 5.0),  // Blightleaf Rope
+        (274644, 0, 8.0),  // Undying Headdress
+        (277207, 3, 8.0),  // Well-Weathered Cloak
+        (277242, 9, 12.0), // Silverrune Greaves
+        (282713, 8, 8.0),  // Bloodstained Pants
+        (284162, 4, 29.0), // Mossflayer Witchdoctor's Robe
+        (284192, 8, 4.0),  // Furbolg Loincloth
+        (287028, 5, 14.0), // Tormented Cuffs
+        (287038, 9, 18.0), // Naturopathy Footpads
+    ];
+    for (id, slot, hp5) in cases {
+        let mut input = request("protection-warrior-fire-hardened-hauberk");
+        input["encounter"]["duration"] = json!(12);
+        input["encounter"]["durationVariation"] = json!(0);
+        input["simOptions"] = json!({"iterations": 1, "randomSeed": "42"});
+        input["raid"]["parties"][0]["players"][0]["equipment"]["items"][slot] = json!({"id": id});
+        let value =
+            prepare_json_with(input.to_string().as_bytes(), "regen", Rules::Forever).unwrap();
+        let prepared: PreparedV2 = serde_json::from_value(value).unwrap();
+        let result = simulate_prepared(&prepared).unwrap().result;
+        let resources = result["raidMetrics"]["parties"][0]["players"][0]["resources"]
+            .as_array()
+            .unwrap();
+        let row = resources
+            .iter()
+            .find(|r| r["type"] == "ResourceTypeHealth" && r["id"]["itemId"] == id)
+            .unwrap_or_else(|| panic!("no health ticks for {id}"));
+        assert_eq!(row["events"], 5, "item {id}");
+        assert!(
+            (row["gain"].as_f64().unwrap() - hp5 * 2.02).abs() < 1e-6,
+            "item {id}"
+        );
+    }
+}
+
 /// Sporebloom Bracers' 30 HP5 only ticks while the encounter is in a swamp.
 #[test]
 fn sporebloom_health_per_five_requires_a_swamp() {
