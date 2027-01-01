@@ -198,7 +198,9 @@ fn apply_client_set_bonuses(env: &mut Environment) {
             let aura = env
                 .sim
                 .register_permanent_gear_aura(unit, format!("{label} {needed}P"));
-            if spell == 1324318 {
+            if spell == 18074 {
+                super::client_set_rows::undead_slayer(env, aura, must_find(spell));
+            } else if spell == 1324318 {
                 super::client_set_rows::violet_meditation(env, aura, must_find(spell));
             } else {
                 apply_bonus_row(env, aura, must_find(spell));
