@@ -114,8 +114,9 @@ fn early_nova_caps_a_talented_flame_shock_and_keeps_a_full_final_tick() {
         ticks(&normal, "10448, Tag: 1", 18.),
         [4.5, 7.5, 10.5, 13.5, 15.93]
     );
+    // 140.921 since a Shaman's base attributes are the game's own (2 January 2027), 141.035 before.
     assert!(normal.lines().any(|line| line.starts_with("[15.93]")
-        && line.contains("{SpellID: 10448, Tag: 1} tick Hit for 141.035")));
+        && line.contains("{SpellID: 10448, Tag: 1} tick Hit for 140.921")));
     assert_eq!(
         ticks(&beast, "10448, Tag: 1", 18.),
         [4.5, 7.5, 10.5, 13.5, 16.5, 17.93]
