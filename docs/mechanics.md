@@ -1131,6 +1131,25 @@ the Go goldens and exporter uses. The departures:
   a mark still up when the fight ends releases nothing.
   Not modelled: Quick Getaway, and the stat parts of Camouflage and Setup.
   `tools/dev_notes_check.py` checks every row and curve above.
+- One rank of a damage dot per caster on a target. A higher rank that lands ends the lower one and
+  starts fresh. While the higher rank is up, the lower one does not go on: a spell that only applies
+  its dot, as Shadow Word: Pain, is refused ("a more powerful spell is already active") and costs
+  nothing, and one with a hit of its own, as Holy Fire, still casts and hits. A higher rank that
+  misses leaves the lower one up. Each target keeps its own. Before this, every rank of Shadow Word:
+  Pain ticked side by side. Only the Priest's damage dots prepare more than one rank.
+
+  Counted on foreverlogs.gg on 2 January 2027, in 551 fights of the 43 players who used two ranks
+  of one dot in the newest 360 public reports:
+  - Seven higher ranks of Moonfire and Serpent Sting landed on a running lower rank, and each
+    removed it within 20 ms (Moonfire in reports 4866 and 4820, Serpent Sting in 4546).
+  - 23 lower Moonfires were cast while the same Druid's higher rank was up. None put up a dot, and
+    in 22 the higher rank ticked again within 3.2 seconds (report 4911).
+  - 43 lower Serpent Stings were cast on 23 targets, none of them while the higher rank was up. That
+    fits a refused cast, which a log does not show, but does not prove it.
+  - No Priest had two ranks of Shadow Word: Pain on one target, so for it the rule is carried over.
+
+  Heals over time are left as they were: a Druid's ranks 1 and 10 of Rejuvenation ticked on the same
+  recipient in a log.
 - Riptide and the Druid's Poised, the last numbers of the same notes the client does not state yet
   (Forever preparation, the reference keeps the frozen rows; `prepare::hotfix_113554`). Riptide
   costs what Wowhead's tooltips of 4 November 2026 state: 245, 300 and 230 mana for its three

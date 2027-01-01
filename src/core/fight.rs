@@ -1976,6 +1976,9 @@ pub(crate) struct Fight<A: Agent> {
     /// By the first dot of an aura, the later dots that share it: Go registers an aura once for
     /// each label.
     pub(crate) dot_siblings: Vec<Vec<DotId>>,
+    /// By dot, the other ranks of its spell the same caster has on the same target, each with
+    /// whether it outranks the dot ([`dot::other_ranks`]).
+    pub(crate) dot_ranks: Vec<Vec<(DotId, bool)>>,
     /// The results of casts in flight to several targets, for [`Action::TravelBatch`], and the
     /// places free for reuse.
     pub(crate) travel_batches: Vec<Vec<(SpellId, SpellResult)>>,
@@ -2009,6 +2012,9 @@ pub(crate) struct Fight<A: Agent> {
     /// The player's current target, by position: Go `Character.CurrentTarget`, which a change
     /// of target moves.
     pub(crate) player_target: usize,
+    /// The target the cast being checked aims at, where that is not the current target
+    /// ([`Fight::aimed_at`]).
+    pub(crate) aim: Option<Side>,
     /// For a rotation that changes target, the copy of the rotation compiled for each current
     /// target by position, the one in place left empty; none otherwise.
     pub(crate) rotation_copies: Vec<Vec<rotation::Item>>,
@@ -2805,6 +2811,7 @@ impl<A: Agent> Fight<A> {
         let effects = &prepared.effects;
         let mut spells = Vec::new();
         let mut dots = Vec::new();
+        let mut spell_ranks = Vec::new();
         let mut mana_gain_spell = None;
         let mut pet_mana_gain_spell: Vec<Option<SpellId>> = vec![None; prepared.pets.len()];
         // Spells that activate a player aura, resolved once the auras are registered.
@@ -3395,6 +3402,7 @@ impl<A: Agent> Fight<A> {
                 None => (None, None),
             };
             let spell_id = spells.len();
+            spell_ranks.push(exported.rank);
             let dot = exported.dot.as_ref().map(|exported_dot| {
                 dots.push(Dot::new(spell_id, caster, exported_dot));
                 dots.len() - 1
@@ -4406,6 +4414,8 @@ impl<A: Agent> Fight<A> {
             }
         }
 
+        let dot_ranks = dot::other_ranks(&dots, &spells, &spell_ranks);
+
         let mut major_cooldowns = Vec::new();
         for cooldown in &player.major_cooldowns {
             let spell = cooldown
@@ -4501,6 +4511,7 @@ impl<A: Agent> Fight<A> {
             }),
             dot_copies: Vec::new(),
             dot_siblings,
+            dot_ranks,
             travel_batches: Vec::new(),
             free_travel_batches: Vec::new(),
             landing_cast: None,
@@ -4524,6 +4535,7 @@ impl<A: Agent> Fight<A> {
             priority_len: 0,
             group_ranges: Vec::new(),
             player_target: 0,
+            aim: None,
             rotation_copies: Vec::new(),
             rotation_sequences: Vec::new(),
             assigned_curse: crate::engine::coverage::assigned_curse(prepared),
@@ -6157,6 +6169,17 @@ impl<A: Agent> Fight<A> {
                     .collect();
                 if let Some(&copy) = self.dot_copies[dot].get(extra) {
                     self.dot_siblings[copy] = siblings;
+                }
+            }
+            self.dot_ranks.resize(self.dots.len(), Vec::new());
+            for dot in 0..self.dot_copies.len() {
+                if let Some(&copy) = self.dot_copies[dot].get(extra) {
+                    self.dot_ranks[copy] = self.dot_ranks[dot]
+                        .iter()
+                        .filter_map(|&(other, above)| {
+                            Some((*self.dot_copies[other].get(extra)?, above))
+                        })
+                        .collect();
                 }
             }
             let main_target_judgements = self.main_target_judgements;
