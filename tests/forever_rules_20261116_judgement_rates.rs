@@ -161,6 +161,7 @@ fn measured_stoneslayer_and_black_knight_rates() {
 #[test]
 fn measured_one_hand_rates() {
     for (id, name, ppm, weapon_speed) in [
+        (811, "Axe of the Deep Woods", 1.9, 2.7),
         (9453, "Toxic Revenger", 1.8, 1.9),
         (6220, "Meteor Shard", 1.55, 1.8),
         (6904, "Bite of Serra'kis", 1.45, 1.3),

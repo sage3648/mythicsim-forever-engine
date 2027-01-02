@@ -202,6 +202,8 @@ const MEASURED_CHANCE_ON_HIT_PPM: &[(i32, f64)] = &[
     // EV-0136
     // Scorpion Sting, 2,096 procs on 54,256 hits in either hand.
     (1265, 0.95),
+    // Axe of the Deep Woods, EV-0146: 8,754 procs in 101,721 eligible main-hand hits.
+    (811, 1.9),
     (2256, 0.95),
     // Bow of Searing Arrows, 2,876 procs on 13,102 hits with the bow.
     (2825, 4.9),

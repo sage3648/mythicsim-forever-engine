@@ -164,7 +164,66 @@ impl Dot {
     }
 }
 
+/// For each dot, the other ranks of its spell the same caster registered on the target, each with
+/// whether it outranks the dot. Under Forever's rules a caster keeps one rank of a damage dot on
+/// a target (docs/mechanics.md). Channels keep no ranks apart: a new one ends the one running.
+pub(super) fn other_ranks<K>(
+    dots: &[Dot],
+    spells: &[super::Spell<K>],
+    ranks: &[i32],
+) -> Vec<Vec<(DotId, bool)>> {
+    let group = |dot: &Dot| {
+        let spell = &spells[dot.spell];
+        (dot.side == Side::Target && !dot.channeled)
+            .then_some(spell.class_spell.as_deref())
+            .flatten()
+            .map(|name| (name, spell.caster))
+    };
+    dots.iter()
+        .map(|dot| {
+            let Some(own) = group(dot) else {
+                return Vec::new();
+            };
+            let rank = ranks[dot.spell];
+            dots.iter()
+                .enumerate()
+                .filter(|(_, other)| ranks[other.spell] != rank && group(other) == Some(own))
+                .map(|(id, other)| (id, ranks[other.spell] > rank))
+                .collect()
+        })
+        .collect()
+}
+
 impl<A: Agent> Fight<A> {
+    /// Whether a higher rank of this dot from the same caster is up on its target.
+    fn higher_rank_up(&self, dot: DotId) -> bool {
+        self.dot_ranks[dot]
+            .iter()
+            .any(|&(other, above)| above && self.aura(self.dots[other].aura).active)
+    }
+
+    /// Ask about a cast on this target: whether it may go depends on what is up there.
+    pub(super) fn aimed_at<R>(&mut self, target: Side, ask: impl FnOnce(&mut Self) -> R) -> R {
+        let before = self.aim.replace(target);
+        let answer = ask(self);
+        self.aim = before;
+        answer
+    }
+
+    /// Whether the client refuses this cast because a more powerful rank is up on the target it
+    /// aims at: only for a spell that does nothing but apply its dot. One with a hit of its own,
+    /// as Holy Fire, still casts and hits, and [`Self::apply_dot`] leaves its dot off.
+    pub(super) fn more_powerful_rank_up(&self, spell: SpellId) -> bool {
+        let state = &self.spells[spell];
+        let Some(dot) = state.dot.filter(|_| state.damage_effect.is_none()) else {
+            return false;
+        };
+        !self.dot_ranks[dot].is_empty()
+            && self.higher_rank_up(
+                self.dot_on(dot, self.aim.unwrap_or_else(|| self.current_target_side())),
+            )
+    }
+
     /// Keep the snapshot and the queued tick. The cap is measured from the hit, so
     /// an early Fire Nova can even shorten a talented Flame Shock.
     pub(super) fn extend_relic_dot(&mut self, ext: DotExtension, target: Side) {
@@ -194,8 +253,18 @@ impl<A: Agent> Fight<A> {
         self.refresh_aura(aura);
     }
 
-    /// Go `Dot.Apply`: replace any running copy, snapshot, recompute ticks and activate.
+    /// Go `Dot.Apply`: replace any running copy, snapshot, recompute ticks and activate. A higher
+    /// rank on the target keeps this one off, and a lower rank there ends.
     pub(crate) fn apply_dot(&mut self, dot: DotId) {
+        if !self.dot_ranks[dot].is_empty() {
+            if self.higher_rank_up(dot) {
+                return;
+            }
+            for position in 0..self.dot_ranks[dot].len() {
+                let (other, _) = self.dot_ranks[dot][position];
+                self.deactivate_aura(self.dots[other].aura);
+            }
+        }
         let aura = self.dots[dot].aura;
         self.deactivate_aura(aura);
         if let Some(base) = self.dots[dot].tick_base {

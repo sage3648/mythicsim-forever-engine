@@ -2615,7 +2615,7 @@ impl<A: Agent> Fight<A> {
                 return None;
             }
         }
-        if self.cast_ready(spell) {
+        if self.aimed_at(target, |fight| fight.cast_ready(spell)) {
             return Some(Ready::Cast(spell, target));
         }
         // The timers let it go: the form, the extra condition or the cost refused it.
@@ -2651,9 +2651,9 @@ impl<A: Agent> Fight<A> {
     /// Go `APLAction.IsReady` after the condition: the action's readiness.
     fn item_action_ready(&mut self, item: usize) -> Option<Ready> {
         match self.rotation[item].action {
-            Act::Cast(spell, target) => {
-                self.cast_ready(spell).then_some(Ready::Cast(spell, target))
-            }
+            Act::Cast(spell, target) => self
+                .aimed_at(target, |fight| fight.cast_ready(spell))
+                .then_some(Ready::Cast(spell, target)),
             Act::FriendlyCast(spell, upkeep, players) => {
                 // A queued cast must not pick a second copy of a still-casting application.
                 if upkeep.is_some()
@@ -2833,13 +2833,15 @@ impl<A: Agent> Fight<A> {
                 continue;
             }
             let (active, left) = remaining(self, target);
-            if (!active || left < overlap) && self.can_cast_or_queue(spell) {
+            let can =
+                |fight: &mut Self| fight.aimed_at(target, |fight| fight.can_cast_or_queue(spell));
+            if (!active || left < overlap) && can(self) {
                 ready.push(target);
                 previous = Some(target);
             } else if let Some(before) = previous {
                 let (before_active, before_left) = remaining(self, before);
                 if (!before_active || left - self.effective_cast_time(spell) <= before_left)
-                    && self.can_cast_or_queue(spell)
+                    && can(self)
                 {
                     ready.push(target);
                     previous = Some(target);
@@ -2874,6 +2876,7 @@ impl<A: Agent> Fight<A> {
     fn sequence_step_ready(&mut self, item: usize) -> bool {
         let Act::Sequence {
             ref spells,
+            ref targets,
             ref conditions,
             ref waits,
             next,
@@ -2882,11 +2885,11 @@ impl<A: Agent> Fight<A> {
         else {
             unreachable!("item is a sequence");
         };
-        let step = spells.get(next).copied();
+        let step = spells.get(next).copied().zip(targets.get(next).copied());
         let wait = waits.get(next).copied().flatten();
         let condition = conditions.get(next).cloned().flatten();
         self.apl.in_sequence = true;
-        let ready = step.is_some_and(|spell| {
+        let ready = step.is_some_and(|(spell, target)| {
             self.step_condition_holds(condition.as_deref())
                 && match wait {
                     // Go `APLActionWait.IsReady`: a duration to wait.
@@ -2897,7 +2900,7 @@ impl<A: Agent> Fight<A> {
                         let duration = Rc::clone(duration);
                         self.get_duration(&duration) > 0
                     }
-                    None => self.cast_ready(spell),
+                    None => self.aimed_at(target, |fight| fight.cast_ready(spell)),
                 }
         });
         self.apl.in_sequence = false;
@@ -3014,7 +3017,7 @@ impl<A: Agent> Fight<A> {
             let remaining = if active { aura.expires - self.now } else { 0 };
             if (!active || remaining < overlap)
                 && !self.multidot_spares(spell, target)
-                && self.can_cast_or_queue(spell)
+                && self.aimed_at(target, |fight| fight.can_cast_or_queue(spell))
             {
                 return Some(target);
             }
@@ -3145,7 +3148,9 @@ impl<A: Agent> Fight<A> {
             _ => unreachable!("only strict sequences and waits control the rotation"),
         };
         // Go `APLAction.IsReady` of the step: its condition, then its cast.
-        if self.step_condition_holds(condition.as_deref()) && self.step_ready(spell, change, wait) {
+        if self.step_condition_holds(condition.as_deref())
+            && self.aimed_at(target, |fight| fight.step_ready(spell, change, wait))
+        {
             // Go advances past a wait step at once, on the GCD or off it, and the wait then
             // takes control on top of the sequence.
             if let Some(wait) = wait {
