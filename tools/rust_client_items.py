@@ -31,9 +31,9 @@ row. So is a use, chance on hit or equip line the engine models by hand (ENGINE_
 Serpentbane Crown's use, the two Rock on Stick weapons' bash, Toofbreaker's bash, Dreadfrost
 Saber's Frost damage, Totem of Rage's shock damage, Totem of Sustaining's Water Shield globe,
 Maw of Min'loth's leech when struck), a use the engine never presses (UNPRESSED_USE: Zarla's Snack Pouch's whelp, whose damage no row
-states, and Behemoth Bones' heal), an equip proc whose chance no row states or that cannot
-fire in a sim (UNSTATED_PROC: Claymore of Two Moons, Axe of Inevitable Ruin, High Elf's Recurve,
-Wit's Edge, Seed of Renewal), and an equip line that acts only when the wearer is struck, which the engine refuses
+states, Behemoth Bones' heal and Ravenlock's War Horn's ally), an equip proc whose chance no row
+states or that cannot fire in a sim (UNSTATED_PROC: Claymore of Two Moons, Axe of Inevitable Ruin,
+High Elf's Recurve, Wit's Edge, Seed of Renewal, the two Tusks of Umbrinoth), and an equip line that acts only when the wearer is struck, which the engine refuses
 on the character it can reach (Zealot Plate's mana, Girdle of Extracted Answers' damage on block). A use
 that is a stat buff (ON_USE_STATS: Heart of the Primeval, Lucky Shovelnose Tuft, Flamebreak
 Talisman) is written into the row as its item effect, as the reference rows hold a stat trinket's.
@@ -712,6 +712,12 @@ UNPRESSED_USE = [
         # healing the wearer receives, which changes no damage, threat or mana. Two Warriors were
         # refused for want of the row on 12 December 2026.
         "Use: Increases healing received by up to 252 for 20 sec. (6 Min Cooldown)",
+        # Ravenlock's War Horn 286014, a trinket with no stats: its use (ItemEffect 238024, spell
+        # 1319256, 5 min) is a Send Event (SpellEffect 1353120, effect 61, event 107189) that the
+        # Umbrinoth encounter answers. No client row names the ally it calls or states what the
+        # ally deals, and it answers in that encounter only. Five sims were refused for want of the
+        # row up to 3 January 2027.
+        "Use: Summon Loren Ravenlock to assist you in battle against Umbrinoth. (5 Min Cooldown)",
     ]
 ]
 # Equip procs the engine leaves out, by the exact line of the item it names: the item is taken with
@@ -815,6 +821,19 @@ UNSTATED_PROC = [
         # Taldramir 266153 (1277872): a wisp off healing spells at a chance no row or tooltip states.
         "Equip: Your healing spells have a chance to bestow a wisp onto your target which heals them "
         "for 720 health over 18 sec.",
+        # The two Tusks of Umbrinoth, item level 72 trinkets of one unique group (limit category
+        # 713). Right Tusk 280573: its equip aura (1309322, SpellAuraOptions 247272: ProcChance
+        # 100, 100 ms recovery, ProcTypeMask 340, melee and ranged swings and abilities) casts
+        # 1309323, 392 Shadowflame (school mask 36) with a variance of 0.25. Left Tusk 278990: its
+        # aura (1309320, SpellAuraOptions 247271: ProcChance 100, 100 ms, ProcTypeMask 65536,
+        # harmful spells) casts 1309321, 392 with a variance of 0.123. Both tooltips say "a chance"
+        # beside a row of 100, as Claymore of Two Moons' does, no row holds the Demon condition,
+        # and the logs read by 3 January 2027 held no hit of either spell (docs/mechanics.md). The
+        # trinkets are worn for their expertise and hit alone.
+        "Equip: Melee and ranged attacks against Demons have a chance to deal 368 to 416 "
+        "Shadowflame damage. (100ms cooldown)",
+        "Equip: Harmful spell casts against Demons have a chance to deal 368 to 416 Shadowflame "
+        "damage. (100ms cooldown)",
     ]
 ]
 # A use that is a stat buff, by item: the exact use line of the tooltip and the item effect the row
