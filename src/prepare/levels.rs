@@ -582,6 +582,22 @@ pub(crate) fn creature_dps_share(level: i32) -> f64 {
     creature_auto_attack_dps(level) / creature_auto_attack_dps(MAX_LEVEL)
 }
 
+/// The client's creature health for levels 60 to 63 (`ExpectedStat`, expansion -2, content set 0,
+/// CreatureHealth, from wago.tools' wowf tables on 2 January 2027).
+const CREATURE_HEALTH_FROM_60: [f64; 4] = [4365.0, 4496.0, 4629.0, 4763.0];
+
+/// What a burn made of a hit keeps of it on a target of this level: a level 60 creature's health
+/// over the target's, 0.9164 at level 63 (docs/mechanics.md, Ignite). Measured against level 60 to
+/// 63 by level 60 characters, so anyone below 60 and any lower target keep the whole hit, and a
+/// target above 63 counts as 63.
+pub(crate) fn burn_share_of_hit(target_level: i32) -> f64 {
+    if character_level() < MAX_LEVEL {
+        return 1.0;
+    }
+    let above = (target_level - MAX_LEVEL).clamp(0, 3) as usize;
+    CREATURE_HEALTH_FROM_60[0] / CREATURE_HEALTH_FROM_60[above]
+}
+
 /// Crit chance per point of agility for the character being prepared: the table's level 60
 /// value, or what [`calibrate`] solved below 60.
 pub(crate) fn crit_per_agility(at_60: f64) -> f64 {

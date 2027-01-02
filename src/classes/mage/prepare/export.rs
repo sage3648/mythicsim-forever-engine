@@ -12,7 +12,7 @@ use crate::contracts::request::Message;
 use crate::prepare::dbcenums;
 use crate::prepare::export::action_id;
 use crate::prepare::hotfix_113554;
-use crate::prepare::levels::{character_level, spell_level_share};
+use crate::prepare::levels::{burn_share_of_hit, character_level, spell_level_share};
 use crate::prepare::sim::{Duration, Rules, Sim, SpellId, UnitId, MILLISECOND, SECOND};
 use crate::prepare::spell::DefenseType;
 use crate::prepare::spelldata::{Ladder, Spell as Row};
@@ -425,10 +425,15 @@ pub(super) fn effects(talents: &Message, sim: &Sim, unit: UnitId) -> Vec<Value> 
     // talents_fire.go registerIgnite: fire spell crits feed a dot
     let ignite = talents.i32("ignite");
     if ignite > 0 {
+        // Forever's rules: a burn made of a hit loses the health the target's level adds.
+        let kept = match (sim.rules, sim.unit(unit).current_target) {
+            (Rules::Forever, Some(target)) => burn_share_of_hit(sim.unit(target).level),
+            _ => 1.0,
+        };
         effects.push(json!({
             "kind": "ignite", "trigger_aura": "Ignite Talent",
             "spell_id": data.ignite_triggered.highest().id,
-            "share": data.ignite.fraction_at(ignite),
+            "share": data.ignite.fraction_at(ignite) * kept,
             "num_ticks": (data.ignite_triggered.highest().duration() / (2 * SECOND)) as i32,
             // Forever's talent row lacks the bit, so a spell flagged Proc cannot trigger it.
             "can_proc_from_procs": data.ignite.highest().can_proc_from_procs(),
