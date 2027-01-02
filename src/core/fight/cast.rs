@@ -282,6 +282,12 @@ impl<A: Agent> Fight<A> {
             }
             return false;
         }
+        if self.more_powerful_rank_up(spell) {
+            if log_failure {
+                self.cast_failure(spell, |_| "a more powerful spell is already active".into());
+            }
+            return false;
+        }
         if !self.meets_cost(spell) {
             if log_failure {
                 self.cast_failure(spell, |fight| fight.cost_failure(spell));
@@ -351,9 +357,9 @@ impl<A: Agent> Fight<A> {
 
     /// Go `Spell.CastOrQueue`.
     pub(crate) fn cast_or_queue(&mut self, spell: SpellId, target: Side) {
-        if self.can_cast(spell) {
+        if self.aimed_at(target, |fight| fight.can_cast(spell)) {
             self.cast(spell, target);
-        } else if self.can_queue(spell) {
+        } else if self.aimed_at(target, |fight| fight.can_queue(spell)) {
             let unit = self.unit(self.caster(spell));
             let (expires, gcd) = (unit.hardcast.expires, unit.gcd);
             let mut queue_time = expires.max(self.spell_ready_at(spell));
