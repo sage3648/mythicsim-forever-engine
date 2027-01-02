@@ -1131,6 +1131,14 @@ the Go goldens and exporter uses. The departures:
   a mark still up when the fight ends releases nothing.
   Not modelled: Quick Getaway, and the stat parts of Camouflage and Setup.
   `tools/dev_notes_check.py` checks every row and curve above.
+- Hunter and Shaman base attributes at level 60. A Human Hunter has 122 Agility, 92 Stamina and 62
+  Intellect, where the reference has 125, 90 and 65; an Orc Shaman has 91 Strength, 49 Agility and
+  84 Intellect, where it has 88, 52 and 87. Every other race moves by the same amount. The numbers are
+  the game's own: the MythicSim addon exports each attribute without gear and buffs (`UnitStat` less
+  its buffs). Exports of 19 December 2026 to 2 January 2027 hold 1,540 level 60 Hunters and 1,567
+  Shamans, and every one of a race reads the same. The other seven classes match the reference on
+  all their races. Base mana holds: the exported mana less the Intellect share is 1,720 for 3,557 of
+  3,867 Hunter sheets and 1,520 for 3,821 of 3,893 Shaman ones, and the rest are 2,000 higher.
 - One rank of a damage dot per caster on a target. A higher rank that lands ends the lower one and
   starts fresh. While the higher rank is up, the lower one does not go on: a spell that only applies
   its dot, as Shadow Word: Pain, is refused ("a more powerful spell is already active") and costs

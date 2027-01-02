@@ -51,5 +51,8 @@ fn trueshot_aura_is_rank_5() {
     // of Air Totem, rank II (77 Agility) under Forever's rules for rank III's 89, as rank III is
     // an Ahn'Qiraj 20 book: those 12 Agility are 14 at the hunter's multipliers, 28 ranged Attack
     // Power, on the bare character (26 with the production gear's totals).
-    assert_eq!(rap(&reference) - rap(&forever), 28.0 - 15.0);
+    // Forever's Hunter also starts 3 Agility and 3 Intellect lower (docs/mechanics.md, Hunter and
+    // Shaman base attributes): 6 ranged Attack Power from Agility, and 4 through Careful Aim 5/5
+    // from the 4 Intellect the multipliers make of it.
+    assert_eq!(rap(&reference) - rap(&forever), 28.0 - 15.0 + 6.0 + 4.0);
 }
