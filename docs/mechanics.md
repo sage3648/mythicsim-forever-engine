@@ -3330,6 +3330,49 @@ the Go goldens and exporter uses. The departures:
   and ranged attack power for 10 seconds and 60 more melee attack power when every target is a
   Demon (SpellEffects 1338270, 1338271 and 1338276). Neither the tooltip nor the client states a
   rate, so it rolls the 1.08 procs a minute of every chance on hit without a measured one.
+- Three trinkets of Umbrinoth's encounter in the Barrow Deeps (`tests/forever_client_items_20270103.rs`)
+  that refused sims with "no item with id N" up to 3 January 2027. The rows are written by
+  `tools/rust_client_items.py add` from Wowhead's Forever tooltips of that day and the Item rows of
+  client 1.60.1.71619. Each is worn for its stated stats, and its effect is left out:
+  - Right Tusk of Umbrinoth (280573, item level 72): "Reduces chance to be Dodged or Parried by
+    1.1%", 11 expertise rating. Left Tusk of Umbrinoth (278990, item level 72): "Improves your
+    chance to hit by 1.1%", 11 hit rating. The two share "Unique-Equipped: Tusk of Umbrinoth (1)"
+    (limit category 713), which is the row's unique flag; preparation does not check limit
+    categories.
+  - Not modelled: the tusks' Shadowflame. The Right Tusk's line reads "Melee and ranged attacks
+    against Demons have a chance to deal 368 to 416 Shadowflame damage. (100ms cooldown)". Its
+    equip aura (ItemEffect 236522, spell 1309322, SpellEffect 1338281) casts 1309323: a School
+    Damage of 392 with a variance of 0.25 in Fire and Shadow (SpellEffect 1338282, school mask
+    36), a missile of speed 35 with no coefficient. SpellAuraOptions 247272 holds `ProcChance`
+    100, 100 ms of proc recovery and ProcTypeMask 340 (melee and ranged swings and abilities),
+    with no procs per minute. The Left Tusk's line reads "Harmful spell casts against Demons have
+    a chance to deal 368 to 416 Shadowflame damage. (100ms cooldown)"; its aura (ItemEffect
+    236521, spell 1309320, SpellEffect 1338279) casts 1309321, 392 with a variance of 0.123
+    (SpellEffect 1338280), on ProcTypeMask 65536 (SpellAuraOptions 247271, `ProcChance` 100, 100
+    ms).
+    - The rate is not stated. Both tooltips say "a chance" beside a row of 100, as Draconic
+      Infused Emblem's does, whose logged chance is 10%. A row of 100 read as every attack would
+      be 392 damage on each landed swing.
+    - The amount is stated twice. The Right Tusk's tooltip prints the Left Tusk's range (its
+      description reads `$1309321s1`, 368 to 416), while the spell it casts rolls 343 to 441. The
+      mean is 392 either way.
+    - No row holds the Demon condition (neither spell has a SpellTargetRestrictions row), so the
+      server decides it.
+    - No log read so far counts it. On 3 January 2027 foreverlogs.gg listed 1,537 public reports
+      (996 raid reports, 508 of them of the Barrow Deeps): none holds a hit of 1309323 or 1309321.
+      Fifteen of them hold a pull of Umbrinoth (21 pulls, none a kill), and no combatant of those
+      wears a tusk or the horn. The reports of forever.warcraftlogs.com, which hold kills of
+      Umbrinoth (encounter 3488), were not read.
+    A count of the hits of 1309323 and 1309321 against the wearers' landed attacks and harmful
+    casts on Demons would settle the rate; `forever_effect_items::EQUIP_DAMAGE_PROC_ITEMS` and
+    `forever_effect_items::every_target_is` are where the proc and its Demon condition would go.
+  - Ravenlock's War Horn (286014, item level 65, unique, no stats): "Use: Summon Loren Ravenlock
+    to assist you in battle against Umbrinoth. (5 Min Cooldown)". ItemEffect 238024 is a use of
+    Summon Ravenlock (1319256) with a cooldown of 300000 ms, whose one effect is a Send Event
+    (SpellEffect 1353120, effect 61, event 107189) that the encounter's script answers: the rows
+    name no creature and state nothing the ally deals, and it answers against Umbrinoth only. The
+    use is never pressed (`UNPRESSED_USE`, as Zarla's Snack Pouch's whelp was before its logs),
+    so the horn is an empty slot.
 - The 30 faction pairs of Premier wrist and waist armor have item level 68 in the December 16
   Forever planner and level 60 tooltips (client 1.60.1.71427). The updated live rows keep the
   original class restrictions. The corresponding Alliance and Horde items give identical stats.

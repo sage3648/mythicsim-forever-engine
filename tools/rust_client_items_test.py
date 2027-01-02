@@ -529,6 +529,11 @@ def item(class_id, subclass):
 ELUVIANA = {"name": "Eluvi'ana", "quality": 2, "tooltip": '<table><tr><td><!--nstart--><b class="q2">Eluvi\'ana</b><!--nend--><!--ndstart--><!--ndend--><span class="q"><br>Item Level <!--ilvl-->15</span><!--bo--><br>Binds when picked up<br>Unique<!--ue--><!--ue--><table width="100%"><tr><td>One-Hand</td><th><!--scstart2:7--><span class="q1">Sword</span><!--scend--></th></tr></table><!--rf--><table width="100%"><tr>\n    <td><span><!--dmg-->13 - 26 Damage</span></td>\n    <th>Speed <!--spd-->2.50</th>\n</tr></table><!--dps-->(7.80 damage per second)<!--br--><span style="display: none"><!--stat3-->+0 Agility</span><!--ebstats--><!--egstats--><!--eistats--><!--nameDescStats--><!--rs--><!--e--><!--ps--><br>Durability 50 / 50</td></tr></table><table><tr><td><!--rr--><!--itemEffects:0--><span class="q">&quot;The Night Dancer.&quot;</span><br><!--pvpEquip--><!--pvpEquip--></td></tr></table>'}
 SPIDERCHITIN_WRAP = {"name": "Spiderchitin Wrap", "quality": 3, "tooltip": '<table><tr><td><!--nstart--><b class="q3">Spiderchitin Wrap</b><!--nend--><!--ndstart--><!--ndend--><span class="q"><br>Item Level <!--ilvl-->63</span><!--bo--><br>Binds when picked up<!--ue--><!--ue--><table width="100%"><tr><td>Chest</td><th><!--scstart4:2--><span class="q1">Leather</span><!--scend--></th></tr></table><!--rf--><span><!--amr-->176 Armor</span><br><span><!--stat4-->+18 Strength</span><br><span><!--stat7-->+24 Stamina</span><!--ebstats--><!--egstats--><!--eistats--><!--nameDescStats--><!--rs--><!--e--><!--ps--><br>Durability 100 / 100</td></tr></table><table><tr><td>Requires Level <!--rlvl-->58<br><!--rr--><!--useText:0:1--><span id="useText1" class="q2">Equip: <!--useEffect:0:1--><a href="/forever/spell=1320726/increased-feral-combat" class="q2">Increased Feral Combat +1.</a><!--useEffect:1--></span><!--useText:1--><!--itemEffects:1--><br><!--pvpEquip--><!--pvpEquip--><div class="whtt-sellprice">Sell Price: <span class="moneygold">3</span> <span class="moneycopper">63</span></div><div class="whtt-extra whtt-droppedby">Dropped by: Venomridge</div><div class="whtt-extra whtt-dropchance">Drop Chance: 29.06%</div></td></tr></table>'}
 TARNISHED_NECKLACE = {"name": "Tarnished Silver Necklace", "quality": 0, "tooltip": '<table><tr><td><!--nstart--><b class="q0">Tarnished Silver Necklace</b><!--nend--><!--ndstart--><!--ndend--><span class="q"><br>Item Level <!--ilvl-->1</span><!--bo--><!--ue--><!--ue--><table width="100%"><tr><td>Neck</td><th><!--scstart4:-3--><span class="q1"></span><!--scend--></th></tr></table><!--rf--><!--ebstats--><!--egstats--><!--eistats--><!--nameDescStats--><!--rs--><!--e--><!--ps--></td></tr></table><table><tr><td><!--rr--><!--itemEffects:0--><!--pvpEquip--><!--pvpEquip--><div class="whtt-extra whtt-maxstack">Max Stack: 20</div><div class="whtt-sellprice">Sell Price: <span class="moneycopper">73</span></div></td></tr></table>'}
+# Live Wowhead Forever tooltips read 3 January 2027: the two Tusks of Umbrinoth and Ravenlock's War
+# Horn, trinkets whose proc states no chance and whose use calls an ally no row describes.
+RIGHT_TUSK = {"name": "Right Tusk of Umbrinoth", "quality": 4, "tooltip": '<table><tr><td><!--nstart--><b class="q4">Right Tusk of Umbrinoth</b><!--nend--><!--ndstart--><!--ndend--><span class="q"><br>Item Level <!--ilvl-->72</span><!--bo--><br>Binds when picked up<!--ue--><br>Unique-Equipped: Tusk of Umbrinoth (1)<!--ue--><table width="100%"><tr><td>Trinket</td><th><!--scstart4:-4--><span class="q1"></span><!--scend--></th></tr></table><!--rf--><!--ebstats--><!--egstats--><!--eistats--><!--nameDescStats--><!--rs--><!--e--><!--ps--></td></tr></table><table><tr><td>Requires Level <!--rlvl-->60<br><!--rr--><span class="q2">Equip: Reduces chance to be Dodged or Parried by 1.1%.</span><br><br><!--useText:0:1--><span id="useText1" class="q2">Equip: <!--useEffect:0:1--><a href="/forever/spell=1309322/right-tusk-of-umbrinoth" class="q2">Melee and ranged attacks against Demons have a chance to deal 368 to 416 Shadowflame damage. (100ms cooldown)</a><!--useEffect:1--></span><!--useText:1--><!--itemEffects:1--><br><!--pvpEquip--><!--pvpEquip--><div class="whtt-sellprice">Sell Price: <span class="moneygold">4</span> <span class="moneysilver">83</span> <span class="moneycopper">47</span></div><div class="whtt-extra whtt-droppedby">Dropped by: Umbrinoth</div><div class="whtt-extra whtt-dropchance">Drop Chance: 2.50%</div></td></tr></table><!--i?280573:1:60:60-->'}
+LEFT_TUSK = {"name": "Left Tusk of Umbrinoth", "quality": 4, "tooltip": '<table><tr><td><!--nstart--><b class="q4">Left Tusk of Umbrinoth</b><!--nend--><!--ndstart--><!--ndend--><span class="q"><br>Item Level <!--ilvl-->72</span><!--bo--><br>Binds when picked up<!--ue--><br>Unique-Equipped: Tusk of Umbrinoth (1)<!--ue--><table width="100%"><tr><td>Trinket</td><th><!--scstart4:-4--><span class="q1"></span><!--scend--></th></tr></table><!--rf--><!--ebstats--><!--egstats--><!--eistats--><!--nameDescStats--><!--rs--><!--e--><!--ps--></td></tr></table><table><tr><td>Requires Level <!--rlvl-->60<br><!--rr--><span class="q2">Equip: Improves your chance to hit by 1.1%.</span><br><br><!--useText:0:1--><span id="useText1" class="q2">Equip: <!--useEffect:0:1--><a href="/forever/spell=1309320/left-tusk-of-umbrinoth" class="q2">Harmful spell casts against Demons have a chance to deal 368 to 416 Shadowflame damage. (100ms cooldown)</a><!--useEffect:1--></span><!--useText:1--><!--itemEffects:1--><br><!--pvpEquip--><!--pvpEquip--><div class="whtt-sellprice">Sell Price: <span class="moneygold">4</span> <span class="moneysilver">69</span> <span class="moneycopper">8</span></div><div class="whtt-extra whtt-droppedby">Dropped by: Umbrinoth</div><div class="whtt-extra whtt-dropchance">Drop Chance: 2.50%</div></td></tr></table><!--i?278990:1:60:60-->'}
+WAR_HORN = {"name": "Ravenlock's War Horn", "quality": 4, "tooltip": '<table><tr><td><!--nstart--><b class="q4">Ravenlock\'s War Horn</b><!--nend--><!--ndstart--><!--ndend--><span class="q"><br>Item Level <!--ilvl-->65</span><!--bo--><br>Binds when picked up<br>Unique<!--ue--><!--ue--><table width="100%"><tr><td>Trinket</td><th><!--scstart4:-4--><span class="q1"></span><!--scend--></th></tr></table><!--rf--><!--ebstats--><!--egstats--><!--eistats--><!--nameDescStats--><!--rs--><!--e--><!--ps--></td></tr></table><table><tr><td>Requires Level <!--rlvl-->60<br><!--rr--><!--useText:0:1--><span id="useText1" class="q2">Use: <!--useEffect:0:1--><a href="/forever/spell=1319256/summon-ravenlock" class="q2">Summon Loren Ravenlock to assist you in battle against Umbrinoth.</a> (5 Min Cooldown)<!--useEffect:1--></span><!--useText:1--><!--itemEffects:1--><br><!--pvpEquip--><!--pvpEquip--></td></tr></table>'}
 
 
 class ParseTests(unittest.TestCase):
@@ -1226,6 +1231,34 @@ class CommittedFileTests(unittest.TestCase):
         )
         # The gear players wore into refused sims on 11 and 12 December 2026, after the above.
         self.assertLessEqual({278208, 278224, 278436, 278440, 278461, 278938}, ids)
+
+    def test_the_tusks_keep_their_stat_and_the_war_horn_is_a_plain_trinket(self):
+        # Item rows 280573, 278990 and 286014: class 4 (armor), subclass 0, InventoryType 12; no
+        # ItemSparse rows. The Shadowflame procs and the summon are left out of the rows.
+        trinket = {**item(4, 0), "InventoryType": "12"}
+        self.assertEqual(
+            tool.dump_row(tool.row_for(280573, None, trinket, RIGHT_TUSK)),
+            '{"id":280573,"name":"Right Tusk of Umbrinoth","type":"ItemTypeTrinket",'
+            '"scaling_options":{"0":{"stats":{"24":11},"ilvl":72}},"unique":true}',
+        )
+        self.assertEqual(
+            tool.dump_row(tool.row_for(278990, None, trinket, LEFT_TUSK)),
+            '{"id":278990,"name":"Left Tusk of Umbrinoth","type":"ItemTypeTrinket",'
+            '"scaling_options":{"0":{"stats":{"20":11},"ilvl":72}},"unique":true}',
+        )
+        self.assertEqual(
+            tool.dump_row(tool.row_for(286014, None, trinket, WAR_HORN)),
+            '{"id":286014,"name":"Ravenlock\'s War Horn","type":"ItemTypeTrinket",'
+            '"scaling_options":{"0":{"ilvl":65}},"unique":true}',
+        )
+        with open(tool.OUT) as rows:
+            ids = {json.loads(line)["id"] for line in rows}
+        self.assertLessEqual({278990, 280573, 286014}, ids)
+        # A tooltip that comes to state a chance, or another amount, is another line, which leaves
+        # the item out until the proc is looked at again.
+        stated = {**RIGHT_TUSK, "tooltip": RIGHT_TUSK["tooltip"].replace("368 to 416", "343 to 441")}
+        with self.assertRaisesRegex(tool.Unreadable, "has an effect"):
+            tool.row_for(280573, None, trinket, stated)
 
     def test_the_worn_quest_item_is_committed(self):
         with open(tool.OUT) as rows:
